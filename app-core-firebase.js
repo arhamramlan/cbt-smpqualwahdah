@@ -144,6 +144,7 @@ window.handleLogin = async function (e) {
 };
 
 window.handleLogout = async function () {
+  if (window.CBT.examActive?.()) return;                          // tidak boleh keluar saat ujian berlangsung
   if (busyLogout || !confirm('Apakah Anda yakin ingin keluar dari sistem CBT?')) return;
   busyLogout = true;
   try {
