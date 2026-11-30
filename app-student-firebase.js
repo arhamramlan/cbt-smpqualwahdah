@@ -1,13 +1,14 @@
 // app-student-firebase.js — mesin ujian siswa: token, soal (termasuk bacaan & menjodohkan), timer, simpan otomatis, pelanggaran, pengumuman
 import { db, collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where } from './firebase-config.js';
-import { LETTERS, EXAM_HINT, LIMITS } from './constants.js';
-import { toArr, computeResult, resultFields, buildOrder, buildOptOrder, isFilled } from './scoring.js';
+import { LETTERS, EXAM_HINT, LIMITS, DEFAULT_MIN_SUBMIT_PCT } from './constants.js';
+import { toArr, computeResult, resultFields, buildOrder, buildOptOrder, isFilled, minSubmitMs, submitLockLeft } from './scoring.js';
 import { $, esc, clock, arCls, fmtStart } from './util.js';
 
 const { listen, stopListen, log: logActivity, getSession } = window.CBT;
 const coarse = matchMedia('(pointer:coarse)').matches;       // HP/tablet: blur & fullscreen tidak dihitung pelanggaran
 let ex = null;                                                // { sched, ref, sess, qs, passages, cur, timer, saveT, lastViol, fsOk, lastAnnounce }
 
+window.CBT.examActive = () => !!ex && ex.sess.status !== 'Selesai';          // dipakai core: tidak boleh logout saat ujian berjalan
 window.initStudentView = (u) => { const w = $('studentWelcome'); if (w) w.innerText = `${u.name} • Kelas ${u.class || '-'}`; };
 
 window.validateStudentToken = async function () {
@@ -47,6 +48,7 @@ function startExam(sched, ref, sess) {
   $('btnPrevQ').onclick = () => goTo(ex.cur - 1); $('btnNextQ').onclick = () => goTo(ex.cur + 1);
   $('btnDoubt').onclick = () => { const q = ex.sess.order[ex.cur]; ex.sess.doubt[q] = !ex.sess.doubt[q]; markDirty(); drawNav(); drawQuestion(); };
   $('btnFinishExam').onclick = () => finishExam(false);
+  ex.minPct = sched.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT;
   $('btnToggleNav').onclick = () => $('examNavBox').classList.toggle('hidden');
   $('btnCloseAnnounce').onclick = () => $('examAnnounce').classList.add('hidden');
   if (!coarse) document.documentElement.requestFullscreen?.().then(() => (ex.fsOk = true)).catch(() => {});
@@ -68,7 +70,7 @@ function startExam(sched, ref, sess) {
     if (!ex || !a || a.ts <= ex.lastAnnounce) return;
     ex.lastAnnounce = a.ts; $('examAnnounceText').innerText = `${a.by || 'Pengawas'}: ${a.text}`; $('examAnnounce').classList.remove('hidden'); navigator.vibrate?.(200);
   });
-  ex.timer = setInterval(tick, 1000); tick();
+  ex.timer = setInterval(tick, 1000); tick(); updateFinishLock();
   if (sess.status === 'Terkunci') showLocked();
   drawNav(); drawQuestion(); drawViolations();
 }
@@ -79,7 +81,17 @@ function tick() {
   if (!ex || ex.sess.status === 'Selesai') return;
   const left = deadline() - Date.now();
   $('examTimer').innerText = clock(left); $('examTimer').classList.toggle('bg-rose-600', left < 300000);
+  updateFinishLock();
   if (left <= 0) finishExam(true);
+}
+// tombol Selesai terkunci sampai batas minimal waktu pengerjaan (default setengah durasi) tercapai
+const lockLeft = () => submitLockLeft(ex.sess.startedAt, Date.now(), ex.sched.duration, ex.minPct);
+function updateFinishLock() {
+  if (!ex) return;
+  const left = lockLeft(), btn = $('btnFinishExam'), locked = left > 0, mins = Math.round(minSubmitMs(ex.sched.duration, ex.minPct) / 60000);
+  btn.disabled = locked;
+  btn.innerHTML = locked ? `<i class="fa-solid fa-lock mr-1"></i><span class="text-[11px] sm:text-xs">${clock(left)}</span>` : '<i class="fa-solid fa-check-double mr-1"></i><span class="hidden sm:inline">Selesai</span>';
+  $('examMinInfo').innerText = locked ? `🔒 Tombol Selesai aktif dalam ${clock(left)} (minimal ${mins} menit pengerjaan).` : '';
 }
 const isAnswered = (qi) => isFilled(ex.sess.answers[qi]);
 function goTo(i) { if (i < 0 || i >= ex.qs.length) return; flushSave(); ex.cur = i; drawQuestion(); drawNav(); $('examScroll').scrollTo(0, 0); $('examNavBox').classList.add('hidden'); }
@@ -172,6 +184,7 @@ function showLocked() { overlay('<i class="fa-solid fa-lock text-4xl text-rose-6
 // ---- Selesai ----
 async function finishExam(auto) {
   if (!ex || ex.finishing || ex.sess.status === 'Selesai') return;
+  if (!auto && lockLeft() > 0) { notice(`Belum bisa mengumpulkan: tunggu ${clock(lockLeft())} lagi (minimal ${Math.round(minSubmitMs(ex.sched.duration, ex.minPct) / 60000)} menit pengerjaan).`); return; }
   ex.finishing = true;                                            // selama proses kumpul, fokus/layar tidak dihitung pelanggaran
   if (!auto) {
     const blank = ex.qs.length - ex.sess.order.filter(isAnswered).length, dbt = Object.values(ex.sess.doubt).filter(Boolean).length;
