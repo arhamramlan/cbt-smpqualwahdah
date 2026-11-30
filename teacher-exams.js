@@ -1,6 +1,7 @@
 // teacher-exams.js — ringkasan, jadwal (termasuk remedial/susulan), monitoring + pengumuman, koreksi, laporan & cetak PDF
 import { db, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where } from './firebase-config.js';
-import { LETTERS, TOKEN_CHARS, LIMITS, TYPE_LABEL } from './constants.js';
+import { LETTERS, TOKEN_CHARS, LIMITS, TYPE_LABEL, DEFAULT_MIN_SUBMIT_PCT } from './constants.js';
+const pctOf = (v) => { const n = parseFloat(v); return isNaN(n) ? DEFAULT_MIN_SUBMIT_PCT : Math.min(100, Math.max(0, n)); };
 import { scoreItem, computeResult, resultFields, sessResult, buildOrder, isFilled } from './scoring.js';
 import { me, subjects, classes, packages, schedules, assignedSubjects, myPackages, schedOf, on } from './teacher-state.js';
 import { $, esc, empty, arCls, fmtDT, fmtStart, download, slug } from './util.js';
@@ -114,7 +115,7 @@ window.handleSaveSchedule = async function (e) {
       title, subject: $('schedSubject').value, packageId: pkgId,
       packageSnapshot: snapshotOf(pkg),
       classes: cls, startTime, startAt, duration: parseInt($('schedDuration').value) || 60, kkm: parseInt($('schedKKM').value) || 75,
-      maxViolations: parseInt($('schedMaxViolations').value) || 3, lateTolerance: parseInt($('schedLateTolerance').value) || 0,
+      maxViolations: parseInt($('schedMaxViolations').value) || 3, lateTolerance: parseInt($('schedLateTolerance').value) || 0, minSubmitPct: pctOf($('schedMinSubmit').value),
       randomizeQuestions: $('schedRandomizeSoal').checked, randomizeOptions: $('schedRandomizeOpsi').checked, showResult: $('schedShowResult').checked,
       token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() });
     logActivity(`Menerbitkan jadwal ujian: ${title} (token ${token})`);
@@ -125,7 +126,7 @@ window.openEditSchedule = function (id) {
   const s = schedOf(id); if (!s) return;
   $('esId').value = id; $('esHeading').innerText = `Ubah Jadwal: ${s.title}`;
   $('esStart').value = s.startAt ? toLocalInput(s.startAt) : s.startTime || ''; $('esDuration').value = s.duration; $('esTolerance').value = s.lateTolerance || 0;
-  $('esMaxViol').value = s.maxViolations || 3; $('esKkm').value = s.kkm; $('esShowResult').checked = !!s.showResult;
+  $('esMaxViol').value = s.maxViolations || 3; $('esMinSubmit').value = s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT; $('esKkm').value = s.kkm; $('esShowResult').checked = !!s.showResult;
   $('modalEditSched').classList.remove('hidden');
 };
 window.closeEditSchedule = () => $('modalEditSched').classList.add('hidden');
@@ -136,7 +137,7 @@ window.handleEditSchedule = async function (ev) {
   if (!(dur > 0)) return alert('Durasi harus lebih dari 0 menit.');
   const id = $('esId').value;
   await updateDoc(doc(db, 'schedules', id), { startTime: $('esStart').value, startAt, duration: dur, lateTolerance: Math.max(0, parseInt($('esTolerance').value) || 0),
-    maxViolations: Math.max(1, parseInt($('esMaxViol').value) || 3), kkm: parseInt($('esKkm').value) || 75, showResult: $('esShowResult').checked });
+    maxViolations: Math.max(1, parseInt($('esMaxViol').value) || 3), minSubmitPct: pctOf($('esMinSubmit').value), kkm: parseInt($('esKkm').value) || 75, showResult: $('esShowResult').checked });
   logActivity(`Mengubah pengaturan jadwal: ${schedOf(id)?.title}`); window.closeEditSchedule();
 };
 window.toggleScheduleActive = async (id) => { const s = schedules.find((x) => x.id === id); if (s) await updateDoc(doc(db, 'schedules', id), { active: s.active === false }); };
@@ -330,7 +331,7 @@ window.handleCreateFollowUp = async function (e) {
   try {
     await addDoc(collection(db, 'schedules'), {
       title: $('fuTitle').value.trim(), subject: base.subject, packageId: base.packageId, packageSnapshot: snap, classes: cls, targetUids: uids, kind, parentId: base.id,
-      startTime: $('fuStart').value, startAt, duration: parseInt($('fuDuration').value) || base.duration, kkm: base.kkm, maxViolations: base.maxViolations, lateTolerance: base.lateTolerance || 0,
+      startTime: $('fuStart').value, startAt, duration: parseInt($('fuDuration').value) || base.duration, kkm: base.kkm, maxViolations: base.maxViolations, lateTolerance: base.lateTolerance || 0, minSubmitPct: base.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT,
       randomizeQuestions: base.randomizeQuestions, randomizeOptions: base.randomizeOptions, showResult: base.showResult,
       token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() });
     logActivity(`Menerbitkan ${kind} untuk ${uids.length} siswa: ${$('fuTitle').value} (token ${token})`);
