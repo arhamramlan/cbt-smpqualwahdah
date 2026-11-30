@@ -1,6 +1,7 @@
 // Jalankan: node scoring.test.js   (tidak butuh Firebase / browser)
 import assert from 'node:assert/strict';
 import { layoutCards } from './card-layout.js';
+import { minSubmitMs, submitLockLeft } from './scoring.js';
 import { scoreItem, computeResult, buildOrder, buildOptOrder, isFilled, scaleWeights } from './scoring.js';
 
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('✔', name); };
@@ -94,4 +95,15 @@ t('layoutCards: kartu lebih tinggi pada satu baris tidak membuat baris terpotong
   assert.ok(pos.every((p) => p.y + p.h <= 287.001));
 });
 t('layoutCards: kartu ganjil dan daftar kosong', () => { assert.equal(layoutCards([0.5, 0.5, 0.5]).length, 3); assert.deepEqual(layoutCards([]), []); });
+t('batas minimal kumpul: setengah durasi, terhitung sejak siswa mulai', () => {
+  assert.equal(minSubmitMs(60), 30 * 60000); assert.equal(minSubmitMs(90, 50), 45 * 60000);
+  assert.equal(submitLockLeft(1000, 1000, 60), 30 * 60000);                         // baru mulai
+  assert.equal(submitLockLeft(1000, 1000 + 29 * 60000, 60), 60000);                 // 29 menit → sisa 1 menit
+  assert.equal(submitLockLeft(1000, 1000 + 30 * 60000, 60), 0);                     // tepat 30 menit → terbuka
+  assert.equal(submitLockLeft(1000, 1000 + 45 * 60000, 60), 0);
+});
+t('batas minimal kumpul: 0% = bebas, nilai tidak valid dibatasi 0–100, jadwal lama (tanpa pengaturan) = 50%', () => {
+  assert.equal(minSubmitMs(60, 0), 0); assert.equal(minSubmitMs(60, 150), 60 * 60000); assert.equal(minSubmitMs(60, -5), 0);
+  assert.equal(minSubmitMs(60, undefined), 30 * 60000); assert.equal(minSubmitMs(60, null), 30 * 60000);
+});
 console.log(`\n${n} pengujian lulus.`);
