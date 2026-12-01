@@ -182,7 +182,7 @@ window.handleSaveProfile = async function (e) {
 // NAVIGASI TAB ADMIN
 // ------------------------------------------------------------------
 const ADMIN_TABS = { adminTabUsers: 'btnAdminUsers', adminTabClasses: 'btnAdminClasses', adminTabSubjects: 'btnAdminSubjects',
-  adminTabAssign: 'btnAdminAssign', adminTabCards: 'btnAdminCards', adminTabLogs: 'btnAdminLogs', adminTabSettings: 'btnAdminSettings' };
+  adminTabAssign: 'btnAdminAssign', adminTabCards: 'btnAdminCards', adminTabResults: 'btnAdminResults', adminTabLogs: 'btnAdminLogs', adminTabSettings: 'btnAdminSettings' };
 window.switchAdminTab = function (tabId) {
   document.querySelectorAll('.admin-tab-content').forEach((el) => el.classList.add('hidden'));
   document.querySelectorAll('.admin-tab-btn').forEach((el) => el.classList.remove('active-tab'));
@@ -190,6 +190,7 @@ window.switchAdminTab = function (tabId) {
   $(ADMIN_TABS[tabId])?.classList.add('active-tab');
   if (tabId === 'adminTabAssign') window.populateAssignTab();
   if (tabId === 'adminTabCards') window.renderExamCards();
+  if (tabId === 'adminTabResults') window.initAdminResults?.();
   if (tabId === 'adminTabLogs') window.loadLogs();
   if (tabId === 'adminTabSettings') loadSettingsForm();
 };
