@@ -20,17 +20,17 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <script>try{var p=JSON.parse(localStorage.getItem('cbt_prefs')||'{}');if(p.dark)document.documentElement.classList.add('dark')}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col text-sm">
 
   <!-- HEADER UTAMA -->
-<header class="bg-blue-900 text-white px-3 py-2.5 md:p-4 shadow-md flex flex-wrap items-center justify-between gap-x-3 gap-y-2 relative">
+<header class="bg-blue-900 text-white px-4 py-3.5 md:px-6 md:py-5 shadow-md flex flex-wrap items-center justify-between gap-x-3 gap-y-2 relative">
   <div class="flex items-center gap-2.5 min-w-0 flex-1 md:flex-none">
-    <i class="fa-solid fa-graduation-cap text-2xl md:text-3xl text-amber-400 shrink-0"></i>
+    <i class="fa-solid fa-graduation-cap text-3xl md:text-4xl text-amber-400 shrink-0"></i>
     <div class="min-w-0">
-      <h1 id="headerSchoolName" class="font-bold text-base md:text-lg leading-tight truncate">SMP Qur'an Al Wahdah</h1>
-      <p id="headerSubTitle" class="text-[10px] md:text-xs text-blue-200 leading-tight truncate">Sistem CBT - Tahun Ajaran 2026/2027 (Ganjil)</p>
+      <h1 id="headerSchoolName" class="font-bold text-lg md:text-2xl leading-tight truncate">SMP Qur'an Al Wahdah</h1>
+      <p id="headerSubTitle" class="text-[11px] md:text-sm text-blue-200 leading-tight truncate">Sistem CBT - Tahun Ajaran 2026/2027 (Ganjil)</p>
     </div>
   </div>
 
@@ -46,6 +46,7 @@
     </div>
     <div id="navUserArea" class="flex flex-wrap items-center gap-2 hidden">
       <span id="navUserInfo" class="text-xs bg-blue-800 px-3 py-1.5 rounded-full font-bold text-amber-300 truncate max-w-full flex-1 md:flex-none"></span>
+      <button id="btnCalendarHeader" onclick="openCalendar()" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-calendar-days"></i> Kalender</button>
       <button id="btnProfileHeader" onclick="openProfileModal()" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-lock"></i> Password</button>
       <button id="btnLogoutHeader" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
     </div>
@@ -91,6 +92,7 @@
           <button onclick="switchAdminTab('adminTabSubjects')" id="btnAdminSubjects" class="admin-tab-btn"><i class="fa-solid fa-book mr-1.5"></i>Master Mapel</button>
           <button onclick="switchAdminTab('adminTabAssign')" id="btnAdminAssign" class="admin-tab-btn"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Penugasan Guru</button>
           <button onclick="switchAdminTab('adminTabCards')" id="btnAdminCards" class="admin-tab-btn"><i class="fa-solid fa-id-card mr-1.5"></i>Cetak Kartu Akses</button>
+          <button onclick="switchAdminTab('adminTabResults')" id="btnAdminResults" class="admin-tab-btn"><i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Hasil Ujian</button>
           <button onclick="switchAdminTab('adminTabLogs')" id="btnAdminLogs" class="admin-tab-btn"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Log Aktivitas</button>
           <button onclick="switchAdminTab('adminTabSettings')" id="btnAdminSettings" class="admin-tab-btn"><i class="fa-solid fa-sliders mr-1.5"></i>Pengaturan Sistem</button>
         </div>
@@ -367,6 +369,21 @@
       </div>
 
       <!-- TAB LOGS -->
+      <div id="adminTabResults" class="admin-tab-content hidden space-y-5">
+        <div class="card space-y-4">
+          <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 border-b pb-3">
+            <h3 class="font-bold text-slate-800"><i class="fa-solid fa-square-poll-vertical text-blue-600 mr-2"></i>Hasil Seluruh Ujian</h3>
+            <div class="flex flex-wrap gap-2"><select id="adminResExam" onchange="renderAdminResults()" class="inp w-auto font-bold max-w-full"></select>
+              <select id="adminResClass" onchange="redrawAdminResults()" class="inp w-auto"><option value="">Semua Kelas</option></select>
+              <button onclick="exportAdminResults()" class="btn btn-green"><i class="fa-solid fa-file-excel mr-1"></i>Ekspor Excel</button></div>
+          </div>
+          <div id="adminResSummary" class="grid grid-cols-2 md:grid-cols-6 gap-3 text-center"></div>
+          <div id="adminResClasses" class="space-y-2"></div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-left text-slate-600">
+            <thead class="bg-slate-100 font-bold uppercase"><tr><th class="p-2.5">Nama</th><th class="p-2.5">Kelas</th><th class="p-2.5">Status</th><th class="p-2.5">Pelanggaran</th><th class="p-2.5">Nilai</th><th class="p-2.5">Keterangan</th><th class="p-2.5">Selesai</th></tr></thead>
+            <tbody id="adminResBody"></tbody></table></div>
+        </div>
+      </div>
       <div id="adminTabLogs" class="admin-tab-content hidden space-y-5">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <div class="flex justify-between items-center border-b pb-2"><h3 class="font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-blue-600 mr-2"></i>Log Aktivitas Sistem <span class="text-[10px] font-normal text-slate-400">(200 terbaru)</span></h3><div class="flex gap-2"><button onclick="loadLogs()" class="btn btn-gray">Muat Ulang</button><button onclick="clearOldLogs()" class="btn btn-red">Hapus Log &gt; 30 Hari</button></div></div>
@@ -508,6 +525,7 @@
                 <label><input type="checkbox" id="schedRandomizeSoal" checked class="mr-1.5">Acak Soal</label>
                 <label><input type="checkbox" id="schedRandomizeOpsi" checked class="mr-1.5">Acak Opsi</label>
                 <label><input type="checkbox" id="schedShowResult" class="mr-1.5">Tampil Nilai ke Siswa</label>
+                <label title="Dimatikan: siswa cukup memilih ujian dari daftar, tanpa mengetik token"><input type="checkbox" id="schedRequireToken" checked class="mr-1.5">Wajib Token</label>
               </div>
               <button type="submit" class="btn btn-blue w-full py-2"><i class="fa-solid fa-paper-plane mr-1"></i>Terbitkan Jadwal</button>
             </form>
@@ -531,7 +549,7 @@
           <div class="border border-amber-200 bg-amber-50 rounded-lg p-2.5 space-y-1.5">
             <label class="lbl"><i class="fa-solid fa-bullhorn mr-1 text-amber-600"></i>Pengumuman untuk semua peserta ujian ini (tampil real-time di layar siswa)</label>
             <div class="flex gap-2"><input type="text" id="announceText" maxlength="200" placeholder="Contoh: Waktu ujian ditambah 10 menit / Harap tenang" class="inp flex-1" onkeydown="if(event.key==='Enter')sendAnnouncement()">
-              <button onclick="sendAnnouncement()" class="btn btn-amber">Kirim</button><button onclick="clearAnnouncement()" class="btn btn-gray">Hapus</button></div>
+              <button onclick="sendAnnouncement()" class="btn btn-amber">Kirim</button><button onclick="openMessageModal()" class="btn btn-blue" title="Kirim pesan ke siswa tertentu">✉ Pesan Pribadi</button><button onclick="clearAnnouncement()" class="btn btn-gray">Hapus</button></div>
             <p id="announceLast" class="text-[10px] text-slate-500"></p>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
@@ -579,42 +597,50 @@
     <!-- VIEW 4: DASHBOARD SISWA -->
     <section id="viewStudent" class="hidden space-y-6">
       <div class="bg-blue-900 text-white p-4 rounded-xl shadow"><h2 class="text-lg font-bold">Ruang Ujian Siswa</h2><p class="text-xs text-blue-200" id="studentWelcome">SMP Qur'an Al Wahdah</p></div>
-      <div id="studentTokenCard" class="max-w-xl mx-auto grid gap-4">
-        <div class="card p-5 space-y-2 text-xs">
-          <h3 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1.5"></i>Tata Tertib Ujian — Baca Sebelum Mulai</h3>
-          <p class="font-semibold text-slate-700">Hal yang dihitung PELANGGARAN (ujian bisa terkunci otomatis):</p>
-          <ul class="list-disc pl-5 space-y-0.5 text-slate-600">
-            <li>Berpindah tab, membuka aplikasi lain, atau menekan tombol Home/ganti aplikasi.</li>
-            <li>Di komputer: mengklik di luar jendela ujian atau keluar dari layar penuh (tombol <b>Esc</b>).</li>
-            <li>Jawaban <b>baru bisa dikumpulkan setelah melewati waktu minimal</b> (umumnya setengah dari durasi ujian). Tombol Selesai menampilkan hitung mundurnya.</li>
-            <li>Setiap pelanggaran dicatat; melewati batas dari guru membuat ujian <b>terkunci</b> sampai pengawas membukanya.</li>
-          </ul>
-          <p class="font-semibold text-slate-700 pt-1">Agar aman:</p>
-          <ul class="list-disc pl-5 space-y-0.5 text-slate-600">
-            <li>Aktifkan mode <b>jangan ganggu</b> / matikan notifikasi, lalu isi baterai &amp; pastikan internet stabil.</li>
-            <li>Jawaban tersimpan otomatis. Jika halaman tertutup, masukkan token yang sama untuk melanjutkan; waktu tetap berjalan.</li>
-            <li>Gunakan tombol <b>A− A+</b> / <bdi dir="ltr"><b>ع− ع+</b></bdi> / mode gelap di bagian atas untuk kenyamanan membaca.</li>
-          </ul>
+      <div id="studentTokenCard" class="max-w-2xl mx-auto grid gap-4">
+        <div id="studentMessages" class="hidden space-y-2"></div>
+        <div class="card p-4 md:p-5 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-1"><h3 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-list-check text-emerald-600 mr-1.5"></i>Ujian Hari Ini</h3><span id="studentTodayLabel" class="text-[11px] text-slate-500"></span></div>
+          <div id="studentExamList" class="space-y-2"><p class="text-xs text-slate-400">Memuat daftar ujian…</p></div>
+          <label class="flex items-center gap-2 text-xs text-slate-600 pt-1 border-t"><input type="checkbox" id="studentAgree">Saya sudah membaca tata tertib ujian</label>
         </div>
-        <div class="card p-6 text-center space-y-4">
-          <i class="fa-solid fa-key text-4xl text-blue-600"></i>
-          <h3 class="font-bold text-base text-slate-800">Masukkan Token Ujian</h3>
-          <input type="text" id="studentTokenInput" maxlength="8" placeholder="TOKEN" onkeydown="if(event.key==='Enter')validateStudentToken()" class="inp text-center tracking-widest text-lg font-mono font-bold uppercase py-2">
-          <label class="flex items-center justify-center gap-2 text-xs text-slate-600"><input type="checkbox" id="studentAgree">Saya sudah membaca tata tertib ujian</label>
-          <button id="btnStartExam" onclick="validateStudentToken()" class="btn btn-green w-full py-2">Konfirmasi &amp; Mulai Ujian</button>
-        </div>
+        <details class="card p-4 md:p-5 text-xs" open>
+          <summary class="font-bold text-sm text-slate-800 cursor-pointer"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1.5"></i>Tata Tertib Ujian — Baca Sebelum Mulai</summary>
+          <div class="space-y-2 pt-2">
+            <p class="font-semibold text-slate-700">Hal yang dihitung PELANGGARAN (ujian bisa terkunci otomatis):</p>
+            <ul class="list-disc pl-5 space-y-0.5 text-slate-600">
+              <li>Berpindah tab, membuka aplikasi lain, atau menekan tombol Home/ganti aplikasi.</li>
+              <li>Di komputer: mengklik di luar jendela ujian atau keluar dari layar penuh (tombol <b>Esc</b>).</li>
+              <li>Jawaban <b>baru bisa dikumpulkan setelah melewati waktu minimal</b> (tertera pada kartu ujian, umumnya setengah durasi). Tombol Selesai menampilkan hitung mundurnya.</li>
+              <li>Setiap pelanggaran dicatat; melewati batas dari guru membuat ujian <b>terkunci</b> sampai pengawas membukanya.</li>
+            </ul>
+            <p class="font-semibold text-slate-700 pt-1">Agar aman:</p>
+            <ul class="list-disc pl-5 space-y-0.5 text-slate-600">
+              <li>Aktifkan mode <b>jangan ganggu</b> / matikan notifikasi, lalu isi baterai &amp; pastikan internet stabil.</li>
+              <li>Jawaban tersimpan otomatis. Jika halaman tertutup, buka lagi dan tekan <b>Lanjutkan</b>; waktu tetap berjalan.</li>
+              <li>Gunakan tombol <b>A− A+</b> / <bdi dir="ltr"><b>ع− ع+</b></bdi> / mode gelap di bagian atas untuk kenyamanan membaca.</li>
+            </ul>
+          </div>
+        </details>
+        <details class="card p-4 md:p-5">
+          <summary class="font-bold text-xs text-slate-700 cursor-pointer"><i class="fa-solid fa-key text-blue-600 mr-1.5"></i>Ujian tidak ada di daftar? Masukkan token manual</summary>
+          <div class="pt-3 space-y-3 text-center">
+            <input type="text" id="studentTokenInput" maxlength="8" placeholder="TOKEN" onkeydown="if(event.key==='Enter')validateStudentToken()" class="inp text-center tracking-widest text-lg font-mono font-bold uppercase py-2">
+            <button id="btnStartExam" onclick="validateStudentToken()" class="btn btn-green w-full py-2">Konfirmasi &amp; Mulai Ujian</button>
+          </div>
+        </details>
       </div>
     </section>
   </main>
 
   <!-- RUANG UJIAN (layar penuh) -->
   <div id="viewExam" class="hidden">
-    <div class="bg-blue-900 text-white px-3 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 shadow">
-      <div class="min-w-0 flex-1"><h2 id="examTitle" class="font-bold text-sm truncate"></h2><p id="examStudentInfo" class="text-[11px] text-blue-200 truncate"></p></div>
+    <div class="bg-blue-900 text-white px-4 py-3.5 md:px-6 md:py-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 shadow-md">
+      <div class="min-w-0 flex-1"><h2 id="examTitle" class="font-bold text-base md:text-xl truncate"></h2><p id="examStudentInfo" class="text-xs md:text-sm text-blue-200 truncate"></p></div>
       <div class="flex items-center gap-1.5 text-xs shrink-0">
         <button onclick="toggleMenu('examPrefs', this)" aria-label="Tampilan" class="md:hidden bg-blue-800 px-2.5 py-1.5 rounded font-bold">Aa</button>
         <span id="examViolations" class="text-[11px] bg-rose-600 px-2 py-0.5 rounded font-bold hidden"></span>
-        <span id="examTimer" class="font-mono font-bold text-base bg-blue-800 px-2.5 py-1 rounded">00:00:00</span>
+        <span id="examTimer" class="font-mono font-bold text-lg md:text-2xl bg-blue-800 px-3 py-1.5 rounded-lg">00:00:00</span>
       </div>
       <div id="examPrefs" class="collapse-m basis-full md:basis-auto order-last md:order-none items-center justify-between md:justify-start gap-1.5 text-xs md:ml-auto">
         <button onclick="CBTPrefs.bumpFont(-1)" class="bg-blue-800 px-3 md:px-2 py-1.5 rounded font-bold">A−</button><button onclick="CBTPrefs.bumpFont(1)" class="bg-blue-800 px-3 md:px-2 py-1.5 rounded font-bold">A+</button>
@@ -638,11 +664,13 @@
           <p id="examSaveState" class="text-[10px] text-slate-400 text-center"></p></div>
       </div>
     </div></div>
-    <div class="bg-white border-t shadow-[0_-2px_8px_rgba(0,0,0,.08)] px-3 py-2 flex justify-between items-center gap-2" id="examFooter">
-      <button id="btnPrevQ" class="btn btn-gray flex-1 py-2.5"><i class="fa-solid fa-arrow-left mr-1"></i><span class="hidden sm:inline">Sebelumnya</span></button>
-      <button id="btnDoubt" class="btn btn-amber flex-1 py-2.5"><i class="fa-solid fa-flag mr-1"></i><span class="hidden sm:inline">Ragu-ragu</span></button>
-      <button id="btnNextQ" class="btn btn-blue flex-1 py-2.5"><span class="hidden sm:inline">Selanjutnya</span><i class="fa-solid fa-arrow-right ml-1"></i></button>
-      <button id="btnFinishExam" class="btn btn-green flex-1 py-2.5"><i class="fa-solid fa-check-double mr-1"></i><span class="hidden sm:inline">Selesai</span></button>
+    <div class="bg-white border-t shadow-[0_-2px_8px_rgba(0,0,0,.08)] px-3 py-2.5 flex items-stretch gap-2 md:gap-3" id="examFooter">
+      <div class="nav-pair flex flex-1 md:flex-none">
+        <button id="btnPrevQ" class="btn btn-blue py-3 md:px-7 flex-1" style="border-radius:.75rem 0 0 .75rem"><i class="fa-solid fa-arrow-left mr-1.5"></i><span class="hidden sm:inline">Sebelumnya</span></button>
+        <button id="btnNextQ" class="btn btn-blue py-3 md:px-7 flex-1" style="border-radius:0 .75rem .75rem 0"><span class="hidden sm:inline">Selanjutnya</span><i class="fa-solid fa-arrow-right ml-1.5"></i></button>
+      </div>
+      <button id="btnDoubt" class="btn btn-gray py-3 px-4 md:px-6" style="border-radius:.75rem"><i class="fa-solid fa-flag mr-1.5"></i><span>Ragu-ragu</span></button>
+      <button id="btnFinishExam" class="btn btn-green py-3 px-4 md:px-6" style="border-radius:.75rem"><i class="fa-solid fa-check-double mr-1"></i><span class="hidden sm:inline">Selesai</span></button>
     </div>
     <div id="examOverlay" class="hidden absolute inset-0 bg-slate-900/80 z-50 flex items-center justify-center p-4"><div id="examOverlayBox" class="bg-white max-w-sm w-full rounded-2xl p-6 text-center space-y-3"></div></div>
   </div>
@@ -675,6 +703,32 @@
       <button id="bankAddBtn" onclick="addBankToPackage()" disabled class="btn btn-green">Tambahkan ke Paket Terbuka</button></div>
   </div></div>
 
+  <!-- MODAL: PESAN PRIBADI -->
+  <div id="modalMessage" class="modal hidden"><div class="max-w-md">
+    <h3 class="font-bold border-b pb-2 mb-1"><i class="fa-solid fa-envelope text-blue-600 mr-2"></i>Kirim Pesan ke Siswa</h3>
+    <p id="msgExamInfo" class="text-[11px] text-slate-500 mb-2"></p>
+    <form onsubmit="handleSendMessage(event)" class="space-y-3 text-xs">
+      <div><div class="flex justify-between items-center"><label class="lbl">Penerima (<span id="msgCount">0</span> dipilih)</label>
+        <span class="text-[10px]"><a href="#" onclick="msgSelectAll(true);return false" class="text-blue-700 font-bold">Pilih semua</a> • <a href="#" onclick="msgSelectAll(false);return false" class="text-blue-700 font-bold">Kosongkan</a></span></div>
+        <input type="text" id="msgSearch" oninput="msgFilter()" placeholder="Cari nama siswa…" class="inp mb-1">
+        <div id="msgRecipients" class="border rounded-lg p-1.5 max-h-48 overflow-y-auto"></div></div>
+      <div><label class="lbl">Isi pesan</label><textarea id="msgText" rows="3" maxlength="300" required placeholder="Contoh: Silakan menemui pengawas di depan kelas." class="inp"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeMessageModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Kirim Pesan</button></div>
+    </form></div></div>
+
+  <!-- MODAL: KALENDER UJIAN -->
+  <div id="modalCalendar" class="modal hidden"><div class="max-w-3xl space-y-3">
+    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+      <h3 class="font-bold"><i class="fa-solid fa-calendar-days text-blue-600 mr-2"></i>Kalender Jadwal Ujian</h3>
+      <div class="flex items-center gap-1.5"><button onclick="calPrev()" class="btn btn-gray btn-sm px-3">‹</button><b id="calTitle" class="text-sm min-w-[8.5rem] text-center"></b><button onclick="calNext()" class="btn btn-gray btn-sm px-3">›</button>
+        <button onclick="calToday()" class="btn btn-blue btn-sm">Hari ini</button><button onclick="closeCalendar()" class="btn btn-gray btn-sm">✕</button></div></div>
+    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 uppercase"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+    <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
+    <div class="flex flex-wrap gap-3 text-[10px] text-slate-500"><span><i class="inline-block w-2.5 h-2.5 rounded bg-blue-200 mr-1"></i>Akan datang</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-emerald-200 mr-1"></i>Berlangsung</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-slate-300 mr-1"></i>Selesai</span></div>
+    <h4 id="calDetailTitle" class="font-bold text-xs text-slate-700 pt-2 border-t"></h4>
+    <div id="calDetail" class="space-y-2 max-h-56 overflow-y-auto"></div>
+  </div></div>
+
   <!-- MODAL: UBAH JADWAL -->
   <div id="modalEditSched" class="modal hidden"><div class="max-w-md">
     <h3 class="font-bold border-b pb-2 mb-3" id="esHeading"></h3>
@@ -687,6 +741,7 @@
         <div><label class="lbl">KKM</label><input type="number" id="esKkm" class="inp"></div></div>
       <div><label class="lbl">Waktu minimal sebelum boleh mengumpulkan (% dari durasi, 0 = bebas)</label><input type="number" id="esMinSubmit" min="0" max="100" class="inp"></div>
       <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esShowResult">Tampilkan nilai ke siswa</label>
+      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esRequireToken">Wajib token (dimatikan: siswa cukup memilih dari daftar)</label>
       <p class="text-[10px] text-slate-500">Perubahan berlaku untuk siswa yang belum masuk. Siswa yang sedang mengerjakan tetap memakai durasi saat mereka mulai.</p>
       <div class="flex justify-end gap-2"><button type="button" onclick="closeEditSchedule()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
@@ -767,7 +822,7 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
-  <script type="module" src="ui-prefs.js?v=5"></script>
+  <script type="module" src="ui-prefs.js?v=6"></script>
   <script type="module" src="firebase-config.js"></script>
   <script type="module" src="app-core-firebase.js"></script>
   <script type="module" src="app-exam-firebase.js"></script>
