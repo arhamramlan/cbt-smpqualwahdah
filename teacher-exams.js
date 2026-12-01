@@ -2,17 +2,26 @@
 import { db, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where } from './firebase-config.js';
 import { LETTERS, TOKEN_CHARS, LIMITS, TYPE_LABEL, DEFAULT_MIN_SUBMIT_PCT } from './constants.js';
 const pctOf = (v) => { const n = parseFloat(v); return isNaN(n) ? DEFAULT_MIN_SUBMIT_PCT : Math.min(100, Math.max(0, n)); };
-import { scoreItem, computeResult, resultFields, sessResult, buildOrder, isFilled } from './scoring.js';
+import { scoreItem, computeResult, resultFields, sessResult, buildOrder, isFilled, minSubmitMs } from './scoring.js';
 import { me, subjects, classes, packages, schedules, assignedSubjects, myPackages, schedOf, on } from './teacher-state.js';
 import { $, esc, empty, arCls, fmtDT, fmtStart, download, slug } from './util.js';
 
 const { listen, stopListen, runChunks, randomString, log: logActivity } = window.CBT;
 let rosterCache = null, monSched = '', gradeData = { sched: null, sessions: [] }, repData = { sched: null, rows: [], items: [], all: [] };
 
+// Salinan ringan jadwal (tanpa soal & kunci) untuk daftar "Ujian Hari Ini" di dashboard siswa
+const META_KEYS = ['title', 'subject', 'classes', 'targetUids', 'startAt', 'startTime', 'duration', 'lateTolerance', 'minSubmitPct', 'active', 'requireToken', 'kind', 'allowLate', 'createdBy'];
+const examMeta = (s) => Object.fromEntries(META_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
+const syncExamList = (s) => setDoc(doc(db, 'examList', s.id), examMeta(s)).catch((err) => console.warn('examList:', err.message));
+const synced = new Set();
+function backfillExamList() {                       // jadwal yang dibuat sebelum fitur ini ikut disalin (hanya yang terkini)
+  schedules.forEach((s) => { if (synced.has(s.id)) return; synced.add(s.id); if (!s.startAt || s.startAt >= Date.now() - 2 * 864e5) syncExamList(s); });
+}
+
 on('me', () => fillScheduleForm());
 on('subjects', () => fillScheduleForm());
 on('packages', () => { fillScheduleForm(); renderSummary(); });
-on('schedules', () => { renderScheduleTable(); fillExamSelects(); renderSummary(); startSummaryListeners(); });
+on('schedules', () => { renderScheduleTable(); fillExamSelects(); renderSummary(); startSummaryListeners(); backfillExamList(); });
 
 window.switchTeacherTab = function (tabId) {
   document.querySelectorAll('.teacher-tab-content').forEach((el) => el.classList.add('hidden'));
@@ -90,7 +99,7 @@ function renderScheduleTable() {
   tb.innerHTML = schedules.length ? schedules.map((s) => { const [lbl, cls] = schedState(s); return `<tr class="border-b text-xs">
     <td class="p-2.5"><strong class="text-slate-800">${esc(s.title)}</strong> <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${cls}">${lbl}</span>${s.kind ? ` <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-100 text-violet-800">${s.kind === 'remedial' ? 'Remedial' : 'Susulan'} • ${(s.targetUids || []).length} siswa</span>` : ''}<br>
       <span class="text-[10px] text-slate-500">Token: <code class="font-bold text-blue-900 bg-blue-50 px-1 rounded">${esc(s.token)}</code> • ${s.packageSnapshot?.questions?.length || 0} soal</span></td>
-    <td class="p-2.5">${esc(fmtStart(s))} (${s.duration} Mnt)</td>
+    <td class="p-2.5">${esc(fmtStart(s))} (${s.duration} Mnt)<br><span class="text-[10px] text-slate-400">Min. kumpul ${Math.round(minSubmitMs(s.duration, s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT) / 60000)} mnt${s.requireToken === false ? ' • tanpa token' : ''}</span></td>
     <td class="p-2.5">${esc((s.classes || []).join(', '))} | KKM: ${s.kkm}</td>
     <td class="p-2.5 text-center space-x-1"><button onclick="toggleScheduleActive('${s.id}')" class="btn btn-sm btn-gray">${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
       <button onclick="openEditSchedule('${s.id}')" class="btn btn-sm btn-gray">Ubah</button>
@@ -111,13 +120,14 @@ window.handleSaveSchedule = async function (e) {
   if (!startAt) return alert('Isi waktu mulai ujian!');
   if (!(await tokenFree(token))) return alert('Token sudah dipakai jadwal aktif lain. Gunakan token berbeda.');
   try {
-    await addDoc(collection(db, 'schedules'), {
+    const data = {
       title, subject: $('schedSubject').value, packageId: pkgId,
       packageSnapshot: snapshotOf(pkg),
       classes: cls, startTime, startAt, duration: parseInt($('schedDuration').value) || 60, kkm: parseInt($('schedKKM').value) || 75,
-      maxViolations: parseInt($('schedMaxViolations').value) || 3, lateTolerance: parseInt($('schedLateTolerance').value) || 0, minSubmitPct: pctOf($('schedMinSubmit').value),
+      maxViolations: parseInt($('schedMaxViolations').value) || 3, lateTolerance: parseInt($('schedLateTolerance').value) || 0, minSubmitPct: pctOf($('schedMinSubmit').value), requireToken: $('schedRequireToken').checked,
       randomizeQuestions: $('schedRandomizeSoal').checked, randomizeOptions: $('schedRandomizeOpsi').checked, showResult: $('schedShowResult').checked,
-      token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() });
+      token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() };
+    syncExamList({ id: (await addDoc(collection(db, 'schedules'), data)).id, ...data });
     logActivity(`Menerbitkan jadwal ujian: ${title} (token ${token})`);
     alert('Jadwal ujian berhasil diterbitkan!'); $('schedTitle').value = ''; window.generateRandomToken();
   } catch (err) { alert('Gagal menerbitkan jadwal: ' + err.message); }
@@ -126,7 +136,7 @@ window.openEditSchedule = function (id) {
   const s = schedOf(id); if (!s) return;
   $('esId').value = id; $('esHeading').innerText = `Ubah Jadwal: ${s.title}`;
   $('esStart').value = s.startAt ? toLocalInput(s.startAt) : s.startTime || ''; $('esDuration').value = s.duration; $('esTolerance').value = s.lateTolerance || 0;
-  $('esMaxViol').value = s.maxViolations || 3; $('esMinSubmit').value = s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT; $('esKkm').value = s.kkm; $('esShowResult').checked = !!s.showResult;
+  $('esMaxViol').value = s.maxViolations || 3; $('esMinSubmit').value = s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT; $('esKkm').value = s.kkm; $('esShowResult').checked = !!s.showResult; $('esRequireToken').checked = s.requireToken !== false;
   $('modalEditSched').classList.remove('hidden');
 };
 window.closeEditSchedule = () => $('modalEditSched').classList.add('hidden');
@@ -136,15 +146,16 @@ window.handleEditSchedule = async function (ev) {
   const dur = parseInt($('esDuration').value);
   if (!(dur > 0)) return alert('Durasi harus lebih dari 0 menit.');
   const id = $('esId').value;
-  await updateDoc(doc(db, 'schedules', id), { startTime: $('esStart').value, startAt, duration: dur, lateTolerance: Math.max(0, parseInt($('esTolerance').value) || 0),
-    maxViolations: Math.max(1, parseInt($('esMaxViol').value) || 3), minSubmitPct: pctOf($('esMinSubmit').value), kkm: parseInt($('esKkm').value) || 75, showResult: $('esShowResult').checked });
+  const upd = { startTime: $('esStart').value, startAt, duration: dur, lateTolerance: Math.max(0, parseInt($('esTolerance').value) || 0),
+    maxViolations: Math.max(1, parseInt($('esMaxViol').value) || 3), minSubmitPct: pctOf($('esMinSubmit').value), kkm: parseInt($('esKkm').value) || 75, showResult: $('esShowResult').checked, requireToken: $('esRequireToken').checked };
+  await updateDoc(doc(db, 'schedules', id), upd); syncExamList({ ...schedOf(id), ...upd, id });
   logActivity(`Mengubah pengaturan jadwal: ${schedOf(id)?.title}`); window.closeEditSchedule();
 };
-window.toggleScheduleActive = async (id) => { const s = schedules.find((x) => x.id === id); if (s) await updateDoc(doc(db, 'schedules', id), { active: s.active === false }); };
+window.toggleScheduleActive = async (id) => { const s = schedules.find((x) => x.id === id); if (!s) return; const active = s.active === false; await updateDoc(doc(db, 'schedules', id), { active }); syncExamList({ ...s, active }); };
 window.deleteScheduleFire = async function (id) {
   const sess = await getDocs(query(collection(db, 'sessions'), where('schedId', '==', id)));
   if (!confirm(`Hapus jadwal ini${sess.size ? ` beserta ${sess.size} data jawaban/nilai siswa` : ''}? Tindakan tidak dapat dibatalkan.`)) return;
-  await runChunks(sess.docs, (d) => deleteDoc(d.ref), 25); await deleteDoc(doc(db, 'schedules', id));
+  await runChunks(sess.docs, (d) => deleteDoc(d.ref), 25); await deleteDoc(doc(db, 'schedules', id)); deleteDoc(doc(db, 'examList', id)).catch(() => {});
   logActivity(`Menghapus jadwal ujian ${id}`);
 };
 window.triggerReScoring = async function (id) {
@@ -173,7 +184,7 @@ const sessionsListener = (key, schedId, cb) => listen(key, query(collection(db, 
 // ------------------------------------------------------------------
 // 4. MONITORING
 // ------------------------------------------------------------------
-async function getRoster() {
+export async function getRoster() {
   if (rosterCache && Date.now() - rosterCache.t < LIMITS.rosterTtlMs) return rosterCache.list;
   const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'siswa')));
   rosterCache = { t: Date.now(), list: snap.docs.map((d) => ({ uid: d.id, name: d.data().name, username: d.data().username, nisn: d.data().nisn || '', class: d.data().class })) };
@@ -195,7 +206,7 @@ window.renderMonitoringData = async function () {
       return `<tr class="border-b text-xs"><td class="p-2.5 font-bold text-slate-800">${esc(u.name || u.username)}</td><td class="p-2.5">${esc(u.class || '-')}</td>
         <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold ${{ Mengerjakan: 'bg-blue-100 text-blue-800', Selesai: 'bg-emerald-100 text-emerald-800', Terkunci: 'bg-rose-100 text-rose-800' }[st] || 'bg-slate-100 text-slate-700'}">${st}</span></td>
         <td class="p-2.5 font-bold">${x?.answeredCount || 0} / ${total}</td><td class="p-2.5 font-bold text-rose-600">${x?.violations || 0}x</td>
-        <td class="p-2.5 text-center space-x-1">${allowBtn}${b('addTime', 'btn-amber', '+15 Mnt')}${b('forceSubmit', 'btn-blue', 'Paksa Kumpul')}${b('unlock', 'btn-green', 'Buka Kunci')}${b('reset', 'btn-red', 'Reset')}</td></tr>`;
+        <td class="p-2.5 text-center space-x-1"><button onclick="openMessageModal('${u.uid}')" class="btn btn-sm btn-gray">✉ Pesan</button>${allowBtn}${b('addTime', 'btn-amber', '+15 Mnt')}${b('forceSubmit', 'btn-blue', 'Paksa Kumpul')}${b('unlock', 'btn-green', 'Buka Kunci')}${b('reset', 'btn-red', 'Reset')}</td></tr>`;
     }).join('') || empty(6, 'Tidak ada siswa terdaftar pada kelas peserta.');
     $('monCountPending').innerText = c.pending; $('monCountOngoing').innerText = c.ongoing; $('monCountFinished').innerText = c.finished; $('monCountLocked').innerText = c.locked;
     $('monitoringLastUpdated').innerText = `Diperbarui ${new Date().toLocaleTimeString('id-ID')}`;
@@ -206,7 +217,7 @@ window.controlStudentSession = async function (uid, action) {
   if (action === 'allowLate') {                                   // izinkan siswa masuk walau melewati toleransi keterlambatan
     const who = (await getRoster()).find((u) => u.uid === uid);
     if (!confirm(`Izinkan ${who?.name || 'siswa ini'} masuk ujian walau terlambat?`)) return;
-    await updateDoc(doc(db, 'schedules', s.id), { allowLate: [...new Set([...(s.allowLate || []), uid])] });
+    const al = [...new Set([...(s.allowLate || []), uid])]; await updateDoc(doc(db, 'schedules', s.id), { allowLate: al }); syncExamList({ ...s, allowLate: al });
     logActivity(`Mengizinkan ${who?.username || uid} masuk terlambat pada ujian ${s.title}`); return;
   }
   const ref = doc(db, 'sessions', `${monSched}_${uid}`), snap = await getDoc(ref); if (!snap.exists()) return;
@@ -288,7 +299,7 @@ window.allowAllLate = async function () {                         // izinkan sem
   const started = new Set(snap.docs.map((d) => d.data().uid)), pending = roster.filter((u) => !started.has(u.uid));
   if (!pending.length) return alert('Semua siswa sudah masuk ujian.');
   if (!confirm(`Izinkan ${pending.length} siswa yang belum masuk untuk masuk walau terlambat?`)) return;
-  await updateDoc(doc(db, 'schedules', s.id), { allowLate: [...new Set([...(s.allowLate || []), ...pending.map((u) => u.uid)])] });
+  const al = [...new Set([...(s.allowLate || []), ...pending.map((u) => u.uid)])]; await updateDoc(doc(db, 'schedules', s.id), { allowLate: al }); syncExamList({ ...s, allowLate: al });
   logActivity(`Mengizinkan ${pending.length} siswa masuk terlambat pada ujian ${s.title}`);
 };
 window.clearAnnouncement = async function () {
@@ -329,11 +340,12 @@ window.handleCreateFollowUp = async function (e) {
   const roster = await getRoster(), cls = [...new Set(roster.filter((u) => uids.includes(u.uid)).map((u) => u.class).filter(Boolean))];
   const pkg = packages.find((p) => p.id === base.packageId), snap = pkg?.questions?.length ? snapshotOf(pkg) : base.packageSnapshot;
   try {
-    await addDoc(collection(db, 'schedules'), {
+    const data = {
       title: $('fuTitle').value.trim(), subject: base.subject, packageId: base.packageId, packageSnapshot: snap, classes: cls, targetUids: uids, kind, parentId: base.id,
-      startTime: $('fuStart').value, startAt, duration: parseInt($('fuDuration').value) || base.duration, kkm: base.kkm, maxViolations: base.maxViolations, lateTolerance: base.lateTolerance || 0, minSubmitPct: base.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT,
+      startTime: $('fuStart').value, startAt, duration: parseInt($('fuDuration').value) || base.duration, kkm: base.kkm, maxViolations: base.maxViolations, lateTolerance: base.lateTolerance || 0, minSubmitPct: base.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT, requireToken: base.requireToken !== false,
       randomizeQuestions: base.randomizeQuestions, randomizeOptions: base.randomizeOptions, showResult: base.showResult,
-      token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() });
+      token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() };
+    syncExamList({ id: (await addDoc(collection(db, 'schedules'), data)).id, ...data });
     logActivity(`Menerbitkan ${kind} untuk ${uids.length} siswa: ${$('fuTitle').value} (token ${token})`);
     window.closeFollowUpModal(); alert(`${kind === 'remedial' ? 'Ujian remedial' : 'Jadwal susulan'} diterbitkan untuk ${uids.length} siswa.\n\nToken: ${token}`);
   } catch (err) { alert('Gagal menerbitkan jadwal: ' + err.message); }
