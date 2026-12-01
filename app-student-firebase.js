@@ -9,8 +9,94 @@ const coarse = matchMedia('(pointer:coarse)').matches;       // HP/tablet: blur 
 let ex = null;                                                // { sched, ref, sess, qs, passages, cur, timer, saveT, lastViol, fsOk, lastAnnounce }
 
 window.CBT.examActive = () => !!ex && ex.sess.status !== 'Selesai';          // dipakai core: tidak boleh logout saat ujian berjalan
-window.initStudentView = (u) => { const w = $('studentWelcome'); if (w) w.innerText = `${u.name} • Kelas ${u.class || '-'}`; };
+window.initStudentView = (u) => {
+  const w = $('studentWelcome'); if (w) w.innerText = `${u.name} • Kelas ${u.class || '-'}`;
+  const d = $('studentTodayLabel'); if (d) d.innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  startStudentList(u); startMsgListener(u);
+};
 
+// ------------------------------------------------------------------
+// DAFTAR UJIAN HARI INI. Dibaca dari salinan ringan `examList` (tanpa soal/kunci), bukan dari dokumen jadwal.
+// ------------------------------------------------------------------
+const stu = { u: null, byClass: [], byUid: [], sessions: {}, timer: null, tok: {} };
+function startStudentList(u) {
+  stu.u = u; const mapDocs = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (u.class) listen('stuExamClass', query(collection(db, 'examList'), where('classes', 'array-contains', u.class)), (s) => { stu.byClass = mapDocs(s); drawExamList(); });
+  listen('stuExamUid', query(collection(db, 'examList'), where('targetUids', 'array-contains', u.uid)), (s) => { stu.byUid = mapDocs(s); drawExamList(); });
+  listen('stuSessions', query(collection(db, 'sessions'), where('uid', '==', u.uid)), (s) => { stu.sessions = Object.fromEntries(s.docs.map((d) => [d.data().schedId, d.data()])); drawExamList(); });
+  clearInterval(stu.timer); stu.timer = setInterval(drawExamList, 30000);              // segarkan status (mulai/terlambat) tiap 30 detik
+}
+// ---- pesan pribadi dari guru/pengawas: tampil sebagai banner saat ujian, atau kotak pesan di dashboard ----
+let msgs = [];
+function startMsgListener(u) {
+  listen('stuMsgs', query(collection(db, 'messages'), where('toUid', '==', u.uid)), (snap) => {
+    msgs = snap.docs.map((d) => ({ id: d.id, ref: d.ref, ...d.data() })).sort((a, b) => b.ts - a.ts); showMessages();
+  });
+}
+const markRead = (m) => { if (m.read) return; m.read = true; updateDoc(m.ref, { read: true }).catch(() => {}); };
+function showMessages() {
+  const unread = msgs.filter((m) => !m.read);
+  if (ex) {                                                         // sedang ujian: banner (tetap tampil sampai ditutup)
+    if (!unread.length) return;
+    $('examAnnounceText').innerText = unread.map((m) => `✉ ${m.fromName}: ${m.text}`).join('  •  ');
+    $('examAnnounce').classList.remove('hidden'); navigator.vibrate?.(200); unread.forEach(markRead); return;
+  }
+  const box = $('studentMessages'); if (!box) return;
+  box.classList.toggle('hidden', !unread.length);
+  box.innerHTML = unread.map((m) => `<div class="flex items-start gap-2 bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs">
+    <i class="fa-solid fa-envelope text-amber-600 mt-0.5"></i><div class="flex-1"><b>${esc(m.fromName)}</b> <span class="text-slate-400">• ${new Date(m.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span><p class="whitespace-pre-wrap">${esc(m.text)}</p></div>
+    <button onclick="readMessage('${m.id}')" class="btn btn-sm btn-gray">Tutup</button></div>`).join('');
+}
+window.readMessage = (id) => { const m = msgs.find((x) => x.id === id); if (m) { markRead(m); showMessages(); } };
+function stopStudentList() { ['stuExamClass', 'stuExamUid', 'stuSessions'].forEach(stopListen); clearInterval(stu.timer); }
+
+function examState(s, sess) {
+  const now = Date.now(), u = stu.u;
+  if (sess?.status === 'Selesai') return { key: 'done', label: '✔ Selesai', cls: 'bg-emerald-100 text-emerald-800' };
+  if (sess?.status === 'Terkunci') return { key: 'locked', label: '🔒 Terkunci — hubungi pengawas', cls: 'bg-rose-100 text-rose-800' };
+  if (sess?.status === 'Mengerjakan') return { key: 'resume', label: 'Sedang dikerjakan', cls: 'bg-blue-100 text-blue-800' };
+  if (s.startAt && now < s.startAt) return { key: 'wait', label: `Mulai ${new Date(s.startAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`, cls: 'bg-slate-100 text-slate-700' };
+  if (s.startAt && s.lateTolerance > 0 && now > s.startAt + s.lateTolerance * 60000 && !(s.allowLate || []).includes(u.uid)) return { key: 'late', label: 'Terlambat — minta izin pengawas', cls: 'bg-amber-100 text-amber-800' };
+  return { key: 'ready', label: 'Siap dikerjakan', cls: 'bg-emerald-100 text-emerald-800' };
+}
+function drawExamList() {
+  const box = $('studentExamList'); if (!box || ex || !stu.u || $('viewStudent').classList.contains('hidden')) return;
+  const now = Date.now(), today = new Date().toDateString(), all = new Map();
+  [...stu.byClass, ...stu.byUid].forEach((s) => all.set(s.id, s));
+  const list = [...all.values()].filter((s) => {
+    if (s.active === false || (s.targetUids && !s.targetUids.includes(stu.u.uid))) return false;      // remedial/susulan hanya untuk siswa yang dipilih
+    const sess = stu.sessions[s.id], st = s.startAt || 0, end = st + ((s.duration || 0) + (s.lateTolerance || 0)) * 60000;
+    return sess?.status === 'Mengerjakan' || !st || new Date(st).toDateString() === today || (now >= st && now <= end);
+  }).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
+  const focusId = document.activeElement?.id;
+  box.innerHTML = list.length ? list.map((s) => {
+    const sess = stu.sessions[s.id], stt = examState(s, sess), needTok = s.requireToken !== false;
+    const minMin = Math.round(minSubmitMs(s.duration, s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT) / 60000);
+    const action = stt.key === 'ready' ? `<div class="flex gap-2 items-center">${needTok ? `<input id="tok_${s.id}" data-tok="${s.id}" value="${esc(stu.tok[s.id] || '')}" maxlength="8" placeholder="Token" autocomplete="off" class="inp w-28 text-center font-mono font-bold uppercase tracking-widest" onkeydown="if(event.key==='Enter')startFromList('${s.id}')">` : ''}
+        <button onclick="startFromList('${s.id}')" class="btn btn-green py-2 px-4">Mulai</button></div>`
+      : stt.key === 'resume' ? `<button onclick="startFromList('${s.id}')" class="btn btn-blue py-2 px-4">Lanjutkan</button>` : '';
+    return `<div class="border rounded-xl p-3 space-y-2 ${stt.key === 'ready' || stt.key === 'resume' ? 'border-emerald-300 bg-emerald-50/40' : ''}">
+      <div class="flex flex-wrap justify-between items-start gap-2"><div class="min-w-0"><h4 class="font-bold text-sm text-slate-800">${esc(s.title)}</h4>
+        <p class="text-[11px] text-slate-500">${esc(s.subject || '')} • ${esc(fmtStart(s))} • ${s.duration} menit${minMin ? ` • boleh kumpul setelah ${minMin} menit` : ''}${s.kind ? ` • ${s.kind === 'remedial' ? 'Remedial' : 'Susulan'}` : ''}</p></div>
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${stt.cls}">${stt.label}</span></div>${action}</div>`;
+  }).join('') : '<p class="text-xs text-slate-500 bg-slate-50 rounded-xl p-4 text-center">Belum ada ujian yang terjadwal hari ini untuk Anda.<br><span class="text-slate-400">Daftar ini diperbarui otomatis. Jika pengawas memberi token khusus, gunakan kolom token manual di bawah.</span></div>';
+  box.querySelectorAll('[data-tok]').forEach((i) => (i.oninput = () => (stu.tok[i.dataset.tok] = i.value.toUpperCase())));
+  if (focusId?.startsWith('tok_')) { const el = $(focusId); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+}
+
+// mulai dari daftar: token (bila diwajibkan) dicek terhadap jadwal; melanjutkan sesi yang berjalan tidak perlu token lagi
+window.startFromList = async function (id) {
+  if (!$('studentAgree').checked) return alert('Centang kotak "Saya sudah membaca tata tertib ujian" terlebih dahulu.');
+  const resume = stu.sessions[id]?.status === 'Mengerjakan', tok = (stu.tok[id] || '').trim().toUpperCase();
+  try {
+    const snap = await getDoc(doc(db, 'schedules', id)); if (!snap.exists()) return alert('Jadwal ujian tidak ditemukan.');
+    const s = { id, ...snap.data() };
+    if (!resume && s.requireToken !== false && tok !== String(s.token || '').toUpperCase()) return alert(tok ? 'Token salah. Tanyakan token kepada pengawas.' : 'Masukkan token ujian dari pengawas.');
+    await beginExam(s);
+  } catch (err) { alert('Gagal memulai ujian: ' + err.message); }
+};
+
+// token manual (cadangan): cari jadwal lewat token
 window.validateStudentToken = async function () {
   const u = getSession(), token = $('studentTokenInput').value.trim().toUpperCase();
   if (!token) return alert('Masukkan token ujian!');
@@ -20,27 +106,36 @@ window.validateStudentToken = async function () {
     const snap = await getDocs(query(collection(db, 'schedules'), where('token', '==', token)));
     const s = snap.docs.map((d) => ({ id: d.id, ...d.data() })).find((x) => x.active !== false && (x.targetUids ? x.targetUids.includes(u.uid) : (x.classes || []).includes(u.class)));
     if (!s) return alert('Token tidak valid, ujian tidak aktif, atau bukan untuk Anda.');
-    const now = Date.now(), ref = doc(db, 'sessions', `${s.id}_${u.uid}`), got = await getDoc(ref);
-    if (got.exists() && got.data().status === 'Selesai') return alert('Anda sudah menyelesaikan ujian ini. Hubungi guru/pengawas bila perlu mengulang.');
-    if (!got.exists()) {
-      if (s.startAt && now < s.startAt) return alert(`Ujian belum dimulai. Mulai: ${fmtStart(s)}`);
-      if (s.startAt && s.lateTolerance > 0 && now > s.startAt + s.lateTolerance * 60000 && !(s.allowLate || []).includes(u.uid)) return alert('Waktu masuk ujian telah lewat (melebihi toleransi keterlambatan). Mintalah pengawas/guru untuk mengizinkan Anda masuk, lalu coba lagi.');
-    }
-    const qs = s.packageSnapshot?.questions || [];
-    if (!qs.length) return alert('Soal ujian ini belum tersedia. Hubungi guru.');
-    let sess = got.data();
-    if (!sess) {
-      sess = { schedId: s.id, uid: u.uid, username: u.username, name: u.name, class: u.class || '', nisn: u.nisn || '', status: 'Mengerjakan', answers: {}, doubt: {}, answeredCount: 0,
-        violations: 0, startedAt: now, extraMs: 0, order: buildOrder(qs, s.randomizeQuestions), optOrder: buildOptOrder(qs, s.randomizeOptions), needsGrading: false };
-      await setDoc(ref, sess);
-      logActivity(`Memulai ujian: ${s.title}`);
-    }
-    startExam(s, ref, sess);
+    await beginExam(s);
   } catch (err) { alert('Gagal memulai ujian: ' + err.message); }
   finally { btn.disabled = false; }
 };
 
+// pemeriksaan waktu, pembuatan/penerusan sesi, lalu masuk ruang ujian (dipakai kedua jalur di atas)
+async function beginExam(s) {
+  const u = getSession();
+  if (s.active === false || !(s.targetUids ? s.targetUids.includes(u.uid) : (s.classes || []).includes(u.class))) return alert('Ujian ini tidak tersedia untuk Anda.');
+  const now = Date.now(), ref = doc(db, 'sessions', `${s.id}_${u.uid}`), got = await getDoc(ref);
+  if (got.exists() && got.data().status === 'Selesai') return alert('Anda sudah menyelesaikan ujian ini. Hubungi guru/pengawas bila perlu mengulang.');
+  if (!got.exists()) {
+    if (s.startAt && now < s.startAt) return alert(`Ujian belum dimulai. Mulai: ${fmtStart(s)}`);
+    if (s.startAt && s.lateTolerance > 0 && now > s.startAt + s.lateTolerance * 60000 && !(s.allowLate || []).includes(u.uid)) return alert('Waktu masuk ujian telah lewat (melebihi toleransi keterlambatan). Mintalah pengawas/guru untuk mengizinkan Anda masuk, lalu coba lagi.');
+  }
+  const qs = s.packageSnapshot?.questions || [];
+  if (!qs.length) return alert('Soal ujian ini belum tersedia. Hubungi guru.');
+  let sess = got.data();
+  if (!sess) {
+    sess = { schedId: s.id, uid: u.uid, username: u.username, name: u.name, class: u.class || '', nisn: u.nisn || '', status: 'Mengerjakan', answers: {}, doubt: {}, answeredCount: 0,
+      violations: 0, startedAt: now, extraMs: 0, order: buildOrder(qs, s.randomizeQuestions), optOrder: buildOptOrder(qs, s.randomizeOptions), needsGrading: false };
+    await setDoc(ref, sess);
+    logActivity(`Memulai ujian: ${s.title}`);
+  }
+  startExam(s, ref, sess);
+}
+
 function startExam(sched, ref, sess) {
+  stopStudentList();
+  setTimeout(showMessages, 300);                                    // pesan yang belum dibaca ikut tampil di ruang ujian
   ex = { sched, ref, sess: { answers: {}, doubt: {}, optOrder: {}, ...sess }, cur: 0, lastViol: 0, fsOk: false, lastAnnounce: 0, qs: sched.packageSnapshot?.questions || [],
     passages: Object.fromEntries((sched.packageSnapshot?.passages || []).map((p) => [p.id, p])) };
   $('viewStudent').classList.add('hidden'); $('viewExam').classList.remove('hidden'); $('examOverlay').classList.add('hidden'); $('examAnnounce').classList.add('hidden');
@@ -212,7 +307,8 @@ function leaveExam() {
   window.removeEventListener('blur', onBlur); document.removeEventListener('fullscreenchange', onFs);
   ['copy', 'cut', 'paste', 'contextmenu'].forEach((t) => document.removeEventListener(t, blockEvt));
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-  ex = null; $('studentTokenInput').value = ''; $('studentAgree').checked = false;
+  ex = null; $('studentTokenInput').value = ''; $('studentAgree').checked = false; stu.tok = {};
   $('viewExam').classList.add('hidden'); $('examOverlay').classList.add('hidden'); $('viewStudent').classList.remove('hidden');
+  window.initStudentView(getSession());
 }
 window.leaveExam = leaveExam;
