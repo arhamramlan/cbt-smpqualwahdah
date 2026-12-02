@@ -49,7 +49,7 @@ textarea[dir="rtl"], input[dir="rtl"], .font-arabic { font-family: 'Amiri', 'Tra
 }
 
 /* ===== v2: ukuran huruf, teks Arab, mobile ===== */
-:root { --fs: 1; --ar-fs: 1.25; --css-v: 6; }
+:root { --fs: 1; --ar-fs: 1.25; --css-v: 7; }
 /* Ukuran huruf: seluruh aplikasi memakai satuan rem (Tailwind), jadi cukup skala ukuran dasar halaman */
 html { font-size: calc(16px * var(--fs, 1)); }
 .exam-text { font-size: .875rem; }
@@ -111,3 +111,45 @@ button.font-arabic { unicode-bidi: isolate; direction: ltr; }
 .nav-q.current { outline-offset: 2px; }
 .nav-pair { box-shadow: 0 1px 2px rgb(0 0 0 / .15); border-radius: .75rem; }
 .nav-pair .btn:first-child { border-right: 1px solid rgb(255 255 255 / .35); }
+
+/* ===== v7: kerangka aplikasi (menu samping + konten + panel kanan) ===== */
+body { background: #f1f5f9; }
+#sidebar { display: none; flex-direction: column; gap: 1.1rem; width: 16.5rem; background: #fff; border-right: 1px solid #e2e8f0; padding: 1.25rem 1rem; position: fixed; inset: 0 auto 0 0; z-index: 30; overflow-y: auto;
+  transform: translateX(-102%); transition: transform .25s ease; }
+#appShell.authed #sidebar { display: flex; }
+#sidebar.open { transform: none; box-shadow: 0 0 40px rgb(15 23 42 / .25); }
+@media (min-width: 1024px) { #sidebar { position: sticky; top: 0; height: 100vh; align-self: flex-start; transform: none; z-index: 10; box-shadow: none; flex-shrink: 0; } #sidebarBackdrop { display: none !important; } }
+.side-label { font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; font-weight: 700; padding: 0 .5rem .35rem; }
+#sidebar .admin-tab-btn, #sidebar .teacher-tab-btn, #sidebar .side-btn { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .7rem .9rem; border-radius: .9rem; font-size: .8rem; font-weight: 600; color: #64748b; text-align: left; white-space: normal; line-height: 1.2; transition: background .15s, color .15s; }
+#sidebar button i { width: 1.15rem; text-align: center; margin-right: 0 !important; flex-shrink: 0; }
+#sidebar .admin-tab-btn:hover, #sidebar .teacher-tab-btn:hover, #sidebar .side-btn:hover { background: #f8fafc; color: #0f172a; }
+#sidebar .admin-tab-btn.active-tab, #sidebar .teacher-tab-btn.active-tab, #sidebar .side-btn.active-tab { background: #fde047; color: #0f172a; box-shadow: 0 2px 6px rgb(250 204 21 / .35); }
+.help-card { background: #1e1b4b; color: #fff; border-radius: 1.1rem; padding: 1rem; text-align: center; }
+.side-prefs { display: flex; gap: .35rem; } .side-prefs button { flex: 1; background: #f1f5f9; border-radius: .6rem; padding: .45rem 0; font-weight: 700; font-size: .75rem; color: #475569; }
+
+#topbar { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; background: rgb(255 255 255 / .85); backdrop-filter: blur(8px); border-bottom: 1px solid #e2e8f0; }
+@media (min-width: 768px) { #topbar { padding: 1rem 1.5rem; } }
+#appShell.authed #topBrand { display: none; }
+#appShell:not(.authed) #topGreeting { display: none; }
+.icon-btn { width: 2.25rem; height: 2.25rem; border-radius: .75rem; background: #f1f5f9; color: #475569; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; transition: background .15s; }
+.icon-btn:hover { background: #e2e8f0; color: #0f172a; }
+.icon-btn.danger { background: #ffe4e6; color: #be123c; } .icon-btn.danger:hover { background: #fecdd3; }
+
+.mini-day { position: relative; width: 1.75rem; height: 1.75rem; margin: 0 auto; border-radius: 9999px; font-size: .68rem; font-weight: 600; color: #475569; }
+.mini-day:hover { background: #f1f5f9; }
+.mini-day.today { background: #0f172a; color: #fff; }
+.mini-day.has::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 9999px; background: #f59e0b; }
+.sched-card { display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-radius: .9rem; border-left: 4px solid #0f172a; background: linear-gradient(90deg, #fffbeb, #fef9c3); }
+.remind { display: flex; align-items: center; gap: .65rem; padding: .55rem; border-radius: .8rem; background: #f8fafc; }
+@media (max-width: 640px) { main { padding: 0 !important; } }
+
+html.dark #sidebar { background: #1e293b; border-color: #334155; }
+html.dark #topbar { background: rgb(15 23 42 / .85); border-color: #334155; }
+html.dark #sidebar .admin-tab-btn, html.dark #sidebar .teacher-tab-btn, html.dark #sidebar .side-btn { color: #94a3b8; }
+html.dark #sidebar .admin-tab-btn:hover, html.dark #sidebar .teacher-tab-btn:hover, html.dark #sidebar .side-btn:hover { background: #273449; color: #f1f5f9; }
+html.dark #sidebar .admin-tab-btn.active-tab, html.dark #sidebar .teacher-tab-btn.active-tab, html.dark #sidebar .side-btn.active-tab { background: #facc15; color: #0f172a; }
+html.dark .icon-btn, html.dark .side-prefs button { background: #334155; color: #e2e8f0; }
+html.dark .mini-day { color: #cbd5e1; } html.dark .mini-day:hover { background: #334155; } html.dark .mini-day.today { background: #facc15; color: #0f172a; }
+html.dark .sched-card { background: linear-gradient(90deg, #292524, #3f3a1c); border-left-color: #facc15; }
+html.dark .remind, html.dark #sidebar .bg-slate-50 { background: #273449 !important; }
+@media print { #sidebar, #topbar, #rightPanel, #sidebarBackdrop { display: none !important; } #appShell { display: block; } }
