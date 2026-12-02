@@ -9,13 +9,19 @@ import { $, esc, empty, arCls, fmtDT, fmtStart, download, slug } from './util.js
 const { listen, stopListen, runChunks, randomString, log: logActivity } = window.CBT;
 let rosterCache = null, monSched = '', gradeData = { sched: null, sessions: [] }, repData = { sched: null, rows: [], items: [], all: [] };
 
-// Salinan ringan jadwal (tanpa soal & kunci) untuk daftar "Ujian Hari Ini" di dashboard siswa
+// Salinan ringan jadwal (tanpa soal & kunci) untuk daftar "Ujian Hari Ini" di dashboard murid
 const META_KEYS = ['title', 'subject', 'classes', 'targetUids', 'startAt', 'startTime', 'duration', 'lateTolerance', 'minSubmitPct', 'active', 'requireToken', 'kind', 'allowLate', 'createdBy'];
 const examMeta = (s) => Object.fromEntries(META_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]));
 const syncExamList = (s) => setDoc(doc(db, 'examList', s.id), examMeta(s)).catch((err) => console.warn('examList:', err.message));
 const synced = new Set();
-function backfillExamList() {                       // jadwal yang dibuat sebelum fitur ini ikut disalin (hanya yang terkini)
-  schedules.forEach((s) => { if (synced.has(s.id)) return; synced.add(s.id); if (!s.startAt || s.startAt >= Date.now() - 2 * 864e5) syncExamList(s); });
+function backfillExamList() {                       // jadwal lama ikut disalin ke examList (90 hari terakhir), sekali per browser
+  let done; try { done = new Set(JSON.parse(localStorage.getItem('cbt_examlist_synced') || '[]')); } catch (e) { done = new Set(); }
+  let changed = false;
+  schedules.forEach((s) => {
+    if (synced.has(s.id) || done.has(s.id)) return; synced.add(s.id);
+    if (!s.startAt || s.startAt >= Date.now() - 90 * 864e5) { syncExamList(s); done.add(s.id); changed = true; }
+  });
+  if (changed) { try { localStorage.setItem('cbt_examlist_synced', JSON.stringify([...done].slice(-500))); } catch (e) { /* abaikan */ } }
 }
 
 on('me', () => fillScheduleForm());
@@ -57,7 +63,7 @@ function renderSummary() {
     <button onclick="openMonitoring('${s.id}')" class="btn btn-sm btn-blue">Pantau</button></div>`).join('') : '<p class="text-xs text-slate-400">Tidak ada ujian hari ini.</p>';
   const by = {}; pend.forEach((s) => (by[s.schedId] = (by[s.schedId] || 0) + 1));
   $('summaryGradingPendingList').innerHTML = Object.keys(by).length ? Object.entries(by).map(([id, n]) => `<div class="flex justify-between items-center border rounded-lg p-2.5 text-xs">
-    <span><strong>${esc(schedules.find((x) => x.id === id)?.title || id)}</strong><span class="block text-[10px] text-slate-500">${n} siswa menunggu koreksi</span></span>
+    <span><strong>${esc(schedules.find((x) => x.id === id)?.title || id)}</strong><span class="block text-[10px] text-slate-500">${n} murid menunggu koreksi</span></span>
     <button onclick="openGrading('${id}')" class="btn btn-sm btn-amber">Koreksi</button></div>`).join('') : '<p class="text-xs text-slate-400">Tidak ada yang perlu dikoreksi.</p>';
 }
 window.openMonitoring = (id) => { window.switchTeacherTab('tabMonitoring'); $('monitorExamSelect').value = id; window.renderMonitoringData(); };
@@ -97,7 +103,7 @@ const schedState = (s) => {
 function renderScheduleTable() {
   const tb = $('schedTableBody'); if (!tb) return;
   tb.innerHTML = schedules.length ? schedules.map((s) => { const [lbl, cls] = schedState(s); return `<tr class="border-b text-xs">
-    <td class="p-2.5"><strong class="text-slate-800">${esc(s.title)}</strong> <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${cls}">${lbl}</span>${s.kind ? ` <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-100 text-violet-800">${s.kind === 'remedial' ? 'Remedial' : 'Susulan'} • ${(s.targetUids || []).length} siswa</span>` : ''}<br>
+    <td class="p-2.5"><strong class="text-slate-800">${esc(s.title)}</strong> <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${cls}">${lbl}</span>${s.kind ? ` <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-violet-100 text-violet-800">${s.kind === 'remedial' ? 'Remedial' : 'Susulan'} • ${(s.targetUids || []).length} murid</span>` : ''}<br>
       <span class="text-[10px] text-slate-500">Token: <code class="font-bold text-blue-900 bg-blue-50 px-1 rounded">${esc(s.token)}</code> • ${s.packageSnapshot?.questions?.length || 0} soal</span></td>
     <td class="p-2.5">${esc(fmtStart(s))} (${s.duration} Mnt)<br><span class="text-[10px] text-slate-400">Min. kumpul ${Math.round(minSubmitMs(s.duration, s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT) / 60000)} mnt${s.requireToken === false ? ' • tanpa token' : ''}</span></td>
     <td class="p-2.5">${esc((s.classes || []).join(', '))} | KKM: ${s.kkm}</td>
@@ -154,19 +160,19 @@ window.handleEditSchedule = async function (ev) {
 window.toggleScheduleActive = async (id) => { const s = schedules.find((x) => x.id === id); if (!s) return; const active = s.active === false; await updateDoc(doc(db, 'schedules', id), { active }); syncExamList({ ...s, active }); };
 window.deleteScheduleFire = async function (id) {
   const sess = await getDocs(query(collection(db, 'sessions'), where('schedId', '==', id)));
-  if (!confirm(`Hapus jadwal ini${sess.size ? ` beserta ${sess.size} data jawaban/nilai siswa` : ''}? Tindakan tidak dapat dibatalkan.`)) return;
+  if (!confirm(`Hapus jadwal ini${sess.size ? ` beserta ${sess.size} data jawaban/nilai murid` : ''}? Tindakan tidak dapat dibatalkan.`)) return;
   await runChunks(sess.docs, (d) => deleteDoc(d.ref), 25); await deleteDoc(doc(db, 'schedules', id)); deleteDoc(doc(db, 'examList', id)).catch(() => {});
   logActivity(`Menghapus jadwal ujian ${id}`);
 };
 window.triggerReScoring = async function (id) {
   const s = schedules.find((x) => x.id === id); if (!s) return;
-  if (!confirm('Penilaian ulang akan memuat ulang soal & kunci terbaru dari paket, lalu menghitung ulang nilai semua siswa. Lanjutkan?')) return;
+  if (!confirm('Penilaian ulang akan memuat ulang soal & kunci terbaru dari paket, lalu menghitung ulang nilai semua murid. Lanjutkan?')) return;
   const pkg = packages.find((p) => p.id === s.packageId);
   if (pkg?.questions?.length) { s.packageSnapshot = snapshotOf(pkg); await updateDoc(doc(db, 'schedules', id), { packageSnapshot: s.packageSnapshot }); }
   const snap = await getDocs(query(collection(db, 'sessions'), where('schedId', '==', id)));
   const targets = snap.docs.filter((d) => d.data().status === 'Selesai');
   await runChunks(targets, (d) => updateDoc(d.ref, resultFields(sessResult(s, d.data()))), 25);
-  alert(`Penilaian ulang selesai untuk ${targets.length} siswa.`); logActivity(`Penilaian ulang ujian: ${s.title}`);
+  alert(`Penilaian ulang selesai untuk ${targets.length} murid.`); logActivity(`Penilaian ulang ujian: ${s.title}`);
 };
 
 function fillExamSelects() {
@@ -207,27 +213,27 @@ window.renderMonitoringData = async function () {
         <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold ${{ Mengerjakan: 'bg-blue-100 text-blue-800', Selesai: 'bg-emerald-100 text-emerald-800', Terkunci: 'bg-rose-100 text-rose-800' }[st] || 'bg-slate-100 text-slate-700'}">${st}</span></td>
         <td class="p-2.5 font-bold">${x?.answeredCount || 0} / ${total}</td><td class="p-2.5 font-bold text-rose-600">${x?.violations || 0}x</td>
         <td class="p-2.5 text-center space-x-1"><button onclick="openMessageModal('${u.uid}')" class="btn btn-sm btn-gray">✉ Pesan</button>${allowBtn}${b('addTime', 'btn-amber', '+15 Mnt')}${b('forceSubmit', 'btn-blue', 'Paksa Kumpul')}${b('unlock', 'btn-green', 'Buka Kunci')}${b('reset', 'btn-red', 'Reset')}</td></tr>`;
-    }).join('') || empty(6, 'Tidak ada siswa terdaftar pada kelas peserta.');
+    }).join('') || empty(6, 'Tidak ada murid terdaftar pada kelas peserta.');
     $('monCountPending').innerText = c.pending; $('monCountOngoing').innerText = c.ongoing; $('monCountFinished').innerText = c.finished; $('monCountLocked').innerText = c.locked;
     $('monitoringLastUpdated').innerText = `Diperbarui ${new Date().toLocaleTimeString('id-ID')}`;
   });
 };
 window.controlStudentSession = async function (uid, action) {
   const s = schedOf(monSched); if (!s) return;
-  if (action === 'allowLate') {                                   // izinkan siswa masuk walau melewati toleransi keterlambatan
+  if (action === 'allowLate') {                                   // izinkan murid masuk walau melewati toleransi keterlambatan
     const who = (await getRoster()).find((u) => u.uid === uid);
-    if (!confirm(`Izinkan ${who?.name || 'siswa ini'} masuk ujian walau terlambat?`)) return;
+    if (!confirm(`Izinkan ${who?.name || 'murid ini'} masuk ujian walau terlambat?`)) return;
     const al = [...new Set([...(s.allowLate || []), uid])]; await updateDoc(doc(db, 'schedules', s.id), { allowLate: al }); syncExamList({ ...s, allowLate: al });
     logActivity(`Mengizinkan ${who?.username || uid} masuk terlambat pada ujian ${s.title}`); return;
   }
   const ref = doc(db, 'sessions', `${monSched}_${uid}`), snap = await getDoc(ref); if (!snap.exists()) return;
   const x = snap.data(), label = { addTime: 'menambah waktu 15 menit untuk', forceSubmit: 'mengumpulkan paksa ujian', unlock: 'membuka kunci', reset: 'MERESET (menghapus jawaban)' }[action];
-  if (!confirm(`Yakin ${label} siswa ${x.name || x.username}?`)) return;
+  if (!confirm(`Yakin ${label} murid ${x.name || x.username}?`)) return;
   if (action === 'addTime') await updateDoc(ref, { extraMs: (x.extraMs || 0) + 15 * 60000 });
   if (action === 'forceSubmit') await updateDoc(ref, { status: 'Selesai', finishedAt: Date.now(), ...resultFields(sessResult(s, x)) });
   if (action === 'unlock') await updateDoc(ref, { status: 'Mengerjakan', violations: 0 });
   if (action === 'reset') await deleteDoc(ref);
-  logActivity(`Kontrol sesi (${action}) siswa ${x.username} pada ujian ${s.title}`);
+  logActivity(`Kontrol sesi (${action}) murid ${x.username} pada ujian ${s.title}`);
 };
 
 
@@ -292,22 +298,22 @@ window.sendAnnouncement = async function () {
   await updateDoc(doc(db, 'schedules', s.id), { announcement: { text, ts: Date.now(), by: me.name || 'Pengawas' } });
   $('announceText').value = ''; logActivity(`Pengumuman ke peserta ${s.title}: ${text}`);
 };
-window.allowAllLate = async function () {                         // izinkan semua siswa yang belum masuk
+window.allowAllLate = async function () {                         // izinkan semua murid yang belum masuk
   const s = schedOf($('monitorExamSelect').value); if (!s) return alert('Pilih ujian terlebih dahulu.');
   const roster = (await getRoster()).filter((u) => (s.targetUids ? s.targetUids.includes(u.uid) : (s.classes || []).includes(u.class)));
   const snap = await getDocs(query(collection(db, 'sessions'), where('schedId', '==', s.id)));
   const started = new Set(snap.docs.map((d) => d.data().uid)), pending = roster.filter((u) => !started.has(u.uid));
-  if (!pending.length) return alert('Semua siswa sudah masuk ujian.');
-  if (!confirm(`Izinkan ${pending.length} siswa yang belum masuk untuk masuk walau terlambat?`)) return;
+  if (!pending.length) return alert('Semua murid sudah masuk ujian.');
+  if (!confirm(`Izinkan ${pending.length} murid yang belum masuk untuk masuk walau terlambat?`)) return;
   const al = [...new Set([...(s.allowLate || []), ...pending.map((u) => u.uid)])]; await updateDoc(doc(db, 'schedules', s.id), { allowLate: al }); syncExamList({ ...s, allowLate: al });
-  logActivity(`Mengizinkan ${pending.length} siswa masuk terlambat pada ujian ${s.title}`);
+  logActivity(`Mengizinkan ${pending.length} murid masuk terlambat pada ujian ${s.title}`);
 };
 window.clearAnnouncement = async function () {
   const s = schedOf($('monitorExamSelect').value); if (s) await updateDoc(doc(db, 'schedules', s.id), { announcement: null });
 };
 
 // ------------------------------------------------------------------
-// REMEDIAL OTOMATIS & JADWAL SUSULAN PER SISWA
+// REMEDIAL OTOMATIS & JADWAL SUSULAN PER MURID
 // ------------------------------------------------------------------
 const toLocalInput = (ms) => { const d = new Date(ms - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 window.openFollowUpModal = async function (kind, schedId) {
@@ -318,12 +324,12 @@ window.openFollowUpModal = async function (kind, schedId) {
   const info = (u) => { const x = by[u.uid]; if (!x) return ['Belum mengerjakan', false]; if (x.status !== 'Selesai') return [x.status, false]; const pct = sessResult(s, x).pct; return [`Nilai ${pct.toFixed(1)}`, pct < s.kkm]; };
   const pre = (u) => { const [, low] = info(u); const x = by[u.uid]; return kind === 'remedial' ? low : !x || x.status !== 'Selesai'; };
   $('fuKind').value = kind; $('fuBase').value = s.id;
-  $('fuHeading').innerText = kind === 'remedial' ? 'Buat Ujian Remedial (siswa di bawah KKM)' : 'Buat Jadwal Susulan (sakit/izin)';
+  $('fuHeading').innerText = kind === 'remedial' ? 'Buat Ujian Remedial (murid di bawah KKM)' : 'Buat Jadwal Susulan (sakit/izin)';
   $('fuTitle').value = `${kind === 'remedial' ? 'Remedial' : 'Susulan'} - ${s.title.replace(/^(Remedial|Susulan) - /, '')}`;
   $('fuStart').value = toLocalInput(Date.now() + 3600000); $('fuDuration').value = s.duration;
   $('fuToken').value = randomString(5, TOKEN_CHARS);
   $('fuList').innerHTML = roster.length ? roster.map((u) => { const [lbl] = info(u); return `<label class="flex items-center gap-2 text-xs py-0.5"><input type="checkbox" name="fuStu" value="${u.uid}" ${pre(u) ? 'checked' : ''}>
-    <span class="flex-1">${esc(u.name || u.username)} <span class="text-slate-400">(${esc(u.class)})</span></span><span class="text-[10px] text-slate-500">${esc(lbl)}</span></label>`; }).join('') : '<p class="text-xs text-slate-400">Tidak ada siswa.</p>';
+    <span class="flex-1">${esc(u.name || u.username)} <span class="text-slate-400">(${esc(u.class)})</span></span><span class="text-[10px] text-slate-500">${esc(lbl)}</span></label>`; }).join('') : '<p class="text-xs text-slate-400">Tidak ada murid.</p>';
   $('modalFollowUp').classList.remove('hidden');
 };
 window.closeFollowUpModal = () => $('modalFollowUp').classList.add('hidden');
@@ -332,7 +338,7 @@ window.handleCreateFollowUp = async function (e) {
   e.preventDefault();
   const base = schedOf($('fuBase').value), kind = $('fuKind').value; if (!base) return;
   const uids = [...document.querySelectorAll('input[name="fuStu"]:checked')].map((c) => c.value);
-  if (!uids.length) return alert('Pilih minimal satu siswa!');
+  if (!uids.length) return alert('Pilih minimal satu murid!');
   const token = $('fuToken').value.trim().toUpperCase(), startAt = new Date($('fuStart').value).getTime();
   if (!/^[A-Z0-9]{3,8}$/.test(token)) return alert('Token 3–8 karakter huruf/angka.');
   if (!startAt) return alert('Isi waktu mulai!');
@@ -346,8 +352,8 @@ window.handleCreateFollowUp = async function (e) {
       randomizeQuestions: base.randomizeQuestions, randomizeOptions: base.randomizeOptions, showResult: base.showResult,
       token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() };
     syncExamList({ id: (await addDoc(collection(db, 'schedules'), data)).id, ...data });
-    logActivity(`Menerbitkan ${kind} untuk ${uids.length} siswa: ${$('fuTitle').value} (token ${token})`);
-    window.closeFollowUpModal(); alert(`${kind === 'remedial' ? 'Ujian remedial' : 'Jadwal susulan'} diterbitkan untuk ${uids.length} siswa.\n\nToken: ${token}`);
+    logActivity(`Menerbitkan ${kind} untuk ${uids.length} murid: ${$('fuTitle').value} (token ${token})`);
+    window.closeFollowUpModal(); alert(`${kind === 'remedial' ? 'Ujian remedial' : 'Jadwal susulan'} diterbitkan untuk ${uids.length} murid.\n\nToken: ${token}`);
   } catch (err) { alert('Gagal menerbitkan jadwal: ' + err.message); }
 };
 
@@ -374,7 +380,7 @@ function drawReport(s) {
   $('reportTableBody').innerHTML = n ? rows.map(({ x, r, tuntas }) => `<tr class="border-b text-xs"><td class="p-2.5 font-bold">${esc(x.name || x.username)}</td><td class="p-2.5">${esc(x.class || '-')}</td>
     <td class="p-2.5">${r.auto.toFixed(1)}</td><td class="p-2.5">${r.man.toFixed(1)}${r.pending ? ` <span class="text-amber-600">(+${r.pending} belum)</span>` : ''}</td>
     <td class="p-2.5 font-bold text-blue-900">${r.pct.toFixed(1)}</td><td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold ${tuntas ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${tuntas ? 'TUNTAS' : 'REMEDIAL'}</span></td>
-    <td class="p-2.5"><button onclick="printStudentSheet('${x.id}')" class="btn btn-sm btn-gray"><i class="fa-solid fa-file-pdf"></i> PDF</button></td></tr>`).join('') : empty(7, 'Belum ada siswa yang menyelesaikan ujian.');
+    <td class="p-2.5"><button onclick="printStudentSheet('${x.id}')" class="btn btn-sm btn-gray"><i class="fa-solid fa-file-pdf"></i> PDF</button></td></tr>`).join('') : empty(7, 'Belum ada murid yang menyelesaikan ujian.');
   const avg = n ? pcts.reduce((a, b) => a + b, 0) / n : 0;
   const card = (l, v) => `<div class="bg-slate-50 border rounded-lg p-2"><span class="block text-[10px] text-slate-500 font-bold uppercase">${l}</span><strong class="text-lg text-blue-900">${v}</strong></div>`;
   $('reportSummaryBox').innerHTML = card('Peserta', n) + card('Rata-rata', avg.toFixed(1)) + card('Tertinggi', n ? Math.max(...pcts).toFixed(1) : '-') + card('Terendah', n ? Math.min(...pcts).toFixed(1) : '-') + card('Ketuntasan', n ? Math.round(rows.filter((o) => o.tuntas).length / n * 100) + '%' : '-');
@@ -405,11 +411,11 @@ window.exportResultsToExcel = function () {
 window.exportResultsToPDF = function () {
   if (!needReport() || !needPdf()) return;
   const pdf = new window.jspdf.jsPDF(); pdfHeader(pdf, `Laporan Nilai: ${repData.sched.title} (KKM ${repData.sched.kkm})`);
-  pdf.autoTable({ head: [REPORT_HEAD], body: reportMatrix(), startY: 27, styles: { fontSize: 8 }, headStyles: { fillColor: [30, 58, 138] } });
+  pdf.autoTable({ head: [REPORT_HEAD], body: reportMatrix(), startY: 27, styles: { fontSize: 8 }, headStyles: { fillColor: [30, 27, 75] } });
   pdf.save(`Nilai_${slug(repData.sched.title)}.pdf`);
 };
 
-// Lembar hasil per siswa (tanpa teks soal agar aman untuk huruf Arab; berisi status per butir & ringkasan per bab)
+// Lembar hasil per murid (tanpa teks soal agar aman untuk huruf Arab; berisi status per butir & ringkasan per bab)
 window.printStudentSheet = function (sid) {
   const s = repData.sched, x = repData.all.find((a) => a.id === sid); if (!s || !x || !needPdf()) return;
   const qs = s.packageSnapshot.questions, r = sessResult(s, x), pdf = new window.jspdf.jsPDF();
@@ -425,7 +431,7 @@ window.printStudentSheet = function (sid) {
     return [i + 1, TYPE_LABEL[q.type] || q.type, q.chapter || '-', status, `${got == null ? '-' : +got.toFixed(1)} / ${max}`];
   });
   if (Object.keys(bab).length > 1 || !bab.Umum) pdf.autoTable({ head: [['Ringkasan per Bab', 'Skor', 'Persen']], body: Object.entries(bab).map(([b, [g, m]]) => [b, `${+g.toFixed(1)} / ${m}`, `${m ? Math.round(g / m * 100) : 0}%`]), startY: pdf.lastAutoTable.finalY + 6, styles: { fontSize: 9 }, headStyles: { fillColor: [5, 150, 105] } });
-  pdf.autoTable({ head: [['No', 'Jenis', 'Bab', 'Status', 'Skor']], body: rows, startY: pdf.lastAutoTable.finalY + 6, styles: { fontSize: 8 }, headStyles: { fillColor: [30, 58, 138] } });
+  pdf.autoTable({ head: [['No', 'Jenis', 'Bab', 'Status', 'Skor']], body: rows, startY: pdf.lastAutoTable.finalY + 6, styles: { fontSize: 8 }, headStyles: { fillColor: [30, 27, 75] } });
   pdf.save(`Hasil_${slug(x.name || x.username)}_${slug(s.title)}.pdf`);
 };
 
@@ -439,7 +445,7 @@ window.printClassRecap = async function () {
     const stu = roster.filter((u) => u.class === c && (!s.targetUids || s.targetUids.includes(u.uid))).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     const got = []; const body = stu.map((u, i) => { const x = done[u.uid]; if (!x) return [i + 1, u.name || u.username, u.nisn || '', '-', 'Belum mengerjakan']; const p = sessResult(s, x).pct; got.push(p); return [i + 1, u.name || u.username, u.nisn || '', p.toFixed(1), p >= s.kkm ? 'Tuntas' : 'Remedial']; });
     pdfHeader(pdf, `Rekap Nilai Kelas ${c} — ${s.title}`, `Wali Kelas: ${classes.find((k) => k.code === c)?.homeroom || '-'}   |   KKM: ${s.kkm}`);
-    pdf.autoTable({ head: [['No', 'Nama', 'NISN', 'Nilai', 'Keterangan']], body, startY: 33, styles: { fontSize: 9 }, headStyles: { fillColor: [30, 58, 138] } });
+    pdf.autoTable({ head: [['No', 'Nama', 'NISN', 'Nilai', 'Keterangan']], body, startY: 33, styles: { fontSize: 9 }, headStyles: { fillColor: [30, 27, 75] } });
     const tun = got.filter((p) => p >= s.kkm).length, y = pdf.lastAutoTable.finalY + 8;
     pdf.setFontSize(10);
     pdf.text(`Peserta: ${stu.length} | Sudah mengerjakan: ${got.length} | Rata-rata: ${got.length ? (got.reduce((a, b) => a + b, 0) / got.length).toFixed(1) : '-'} | Tuntas: ${tun} | Remedial: ${got.length - tun}`, 14, y);
