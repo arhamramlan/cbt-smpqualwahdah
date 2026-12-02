@@ -38,12 +38,12 @@ function draw() {
     card('Tertinggi', n ? Math.max(...pcts).toFixed(1) : '-') + card('Terendah', n ? Math.min(...pcts).toFixed(1) : '-') + card('Tuntas', n ? Math.round(done.filter((o) => o.r.pct >= kkm).length / n * 100) + '%' : '-');
   const byC = {}; done.forEach((o) => (byC[o.x.class || '-'] ||= []).push(o.r.pct));
   $('adminResClasses').innerHTML = Object.keys(byC).length ? `<h4 class="font-bold text-xs text-slate-700 pt-2">Rata-rata per Kelas</h4><div class="flex flex-wrap gap-2">${Object.entries(byC).sort().map(([c, a]) =>
-    `<div class="border rounded-lg px-3 py-1.5 text-xs"><b>${esc(c)}</b>: ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)} <span class="text-slate-400">(${a.length} siswa)</span></div>`).join('')}</div>` : '';
+    `<div class="border rounded-lg px-3 py-1.5 text-xs"><b>${esc(c)}</b>: ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)} <span class="text-slate-400">(${a.length} murid)</span></div>`).join('')}</div>` : '';
   $('adminResBody').innerHTML = rows.length ? rows.map(({ x, r }) => `<tr class="border-b text-xs"><td class="p-2.5 font-bold">${esc(x.name || x.username)}</td><td class="p-2.5">${esc(x.class || '-')}</td>
     <td class="p-2.5">${esc(x.status)}</td><td class="p-2.5">${x.violations || 0}x</td>
     <td class="p-2.5 font-bold text-blue-900">${r ? r.pct.toFixed(1) : '-'}${r?.pending ? ' <span class="text-amber-600 font-normal">(uraian belum dikoreksi)</span>' : ''}</td>
     <td class="p-2.5">${r ? `<span class="px-2 py-0.5 rounded font-bold ${r.pct >= kkm ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${r.pct >= kkm ? 'TUNTAS' : 'REMEDIAL'}</span>` : '-'}</td>
-    <td class="p-2.5 text-[11px] text-slate-500">${esc(fmtDT(x.finishedAt))}</td></tr>`).join('') : empty(7, 'Belum ada siswa yang masuk ujian ini.');
+    <td class="p-2.5 text-[11px] text-slate-500">${esc(fmtDT(x.finishedAt))}</td></tr>`).join('') : empty(7, 'Belum ada murid yang masuk ujian ini.');
 }
 window.exportAdminResults = function () {
   if (!cur || !sessions.length) return alert('Pilih ujian yang sudah memiliki data terlebih dahulu.');
