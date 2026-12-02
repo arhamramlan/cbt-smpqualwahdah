@@ -1,11 +1,11 @@
-// util.js — helper tampilan yang dipakai modul guru & siswa (butuh window.CBT dari app-core-firebase.js)
+// util.js — helper tampilan yang dipakai modul guru & murid (butuh window.CBT dari app-core-firebase.js)
 import { ARABIC_RE, LIMITS } from './constants.js';
 
 export const { $, esc } = window.CBT;
 export const empty = (cols, msg) => `<tr><td colspan="${cols}" class="p-4 text-center text-slate-400">${msg}</td></tr>`;
 export const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
 export const fmtDT = (ts) => (ts ? window.CBT.fmtDateTime(ts) : '-');
-// kelas CSS untuk teks yang mengandung huruf Arab (ukuran bisa diperbesar siswa)
+// kelas CSS untuk teks yang mengandung huruf Arab (ukuran bisa diperbesar murid)
 export const arCls = (t) => (ARABIC_RE.test(t || '') ? 'ar-text' : '');
 
 // kecilkan gambar (data URL) agar muat batas dokumen Firestore
