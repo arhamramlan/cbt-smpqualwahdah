@@ -2,8 +2,9 @@
 import { $, esc, fmtStart } from './util.js';
 
 const { getSession } = window.CBT;
-const ROLE = { admin: 'Administrator', guru: 'Guru', siswa: 'Siswa' };
+const ROLE = { admin: 'Administrator', guru: 'Guru', siswa: 'Murid' };
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const setAvatar = (el, u) => { if (!el) return; el.style.overflow = 'hidden'; el.innerHTML = u.photo ? `<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((u.name || u.username || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()); };
 const mini = { y: new Date().getFullYear(), m: new Date().getMonth() };
 let timer = null;
 
@@ -21,16 +22,17 @@ window.applyShell = function (s) {
   const name = s.name || s.username || 'Pengguna', words = name.trim().split(/\s+/), first = words[0];
   $('topHello').innerText = `Halo, ${first} 👋`;
   $('topSub').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  $('rpAvatar').innerText = (words[0][0] + (words[1]?.[0] || '')).toUpperCase();
+  setAvatar($('rpAvatar'), s); setAvatar($('sideAvatar'), s);
   $('rpName').innerText = name; $('rpRole').innerText = ROLE[s.role] || s.role;
   $('rpMeta').innerText = s.role === 'siswa' ? `Kelas ${s.class || '-'}${s.nisn ? ' • NISN ' + s.nisn : ''}` : `@${s.username || ''}`;
   $('sideUserName').innerText = name; $('sideUserRole').innerText = ROLE[s.role] || s.role;
   mini.y = new Date().getFullYear(); mini.m = new Date().getMonth();
-  window.startCalendarFeed?.(); window.CBTCal?.onChange(drawWidgets);
+  window.startCalendarFeed?.(); window.startHelpFeed?.(s); window.CBTCal?.onChange(drawWidgets);
+  $('btnHelpOpen').classList.toggle('hidden', s.role === 'admin');
   drawWidgets(); clearInterval(timer); timer = setInterval(drawWidgets, 60000);
 };
 
-// menu siswa: gulir ke bagian yang dipilih
+// menu murid: gulir ke bagian yang dipilih
 window.studentGo = (where, btn) => {
   if (where === 'calendar') return window.openCalendar();
   document.querySelectorAll('#menuStudent .side-btn').forEach((b) => b.classList.remove('active-tab')); btn?.classList.add('active-tab');
@@ -62,8 +64,10 @@ function drawWidgets() {
       <div class="min-w-0"><p class="font-bold text-xs truncate">${esc(s.title)}</p><p class="text-[10px] text-slate-500 truncate">${esc(s.subject || '')} • Kelas ${esc((s.classes || []).join(', '))}</p></div></div></div>`).join('')
     : '<p class="text-xs text-slate-400">Belum ada jadwal ujian mendatang.</p>';
   // pengingat
-  const nxt = upcoming[0], unread = window.CBT.unreadMessages?.() || 0, items = [];
+  const nxt = upcoming[0], unread = window.CBT.unreadMessages?.() || 0, helpR = window.CBT.unreadHelp?.() || 0, helpN = window.CBT.newHelp?.() || 0, items = [];
   if (nxt) items.push(`<i class="fa-solid fa-clock text-amber-600"></i><div class="min-w-0"><p class="font-bold text-xs truncate">${esc(nxt.title)}</p><p class="text-[10px] text-slate-500">${nxt.startAt > now ? 'Mulai ' + rel(nxt.startAt - now) : 'Sedang berlangsung'} • ${esc(fmtStart(nxt))}</p></div>`);
   if (unread) items.push(`<i class="fa-solid fa-envelope text-blue-600"></i><div><p class="font-bold text-xs">${unread} pesan belum dibaca</p><p class="text-[10px] text-slate-500">Lihat di dashboard</p></div>`);
+  if (helpR) items.push(`<i class="fa-solid fa-life-ring text-emerald-600"></i><div><p class="font-bold text-xs">${helpR} balasan dari admin</p><p class="text-[10px] text-slate-500">Buka "Bantuan Admin"</p></div>`);
+  if (helpN) items.push(`<i class="fa-solid fa-life-ring text-rose-600"></i><div><p class="font-bold text-xs">${helpN} pesan bantuan baru</p><p class="text-[10px] text-slate-500">Buka tab Pesan Bantuan</p></div>`);
   $('rpReminders').innerHTML = items.length ? items.map((x) => `<div class="remind">${x}</div>`).join('') : '<p class="text-xs text-slate-400">Tidak ada pengingat.</p>';
 }
