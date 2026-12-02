@@ -88,6 +88,6 @@ export function scaleWeights(scores, target = 100) {
   return base.map((b) => b / 100);
 }
 
-// batas minimal waktu pengerjaan sebelum siswa boleh mengumpulkan (persen dari durasi terjadwal)
+// batas minimal waktu pengerjaan sebelum murid boleh mengumpulkan (persen dari durasi terjadwal)
 export const minSubmitMs = (durationMin, pct = 50) => Math.round((+durationMin || 0) * 60000 * Math.min(100, Math.max(0, +(pct ?? 50))) / 100);
 export const submitLockLeft = (startedAt, now, durationMin, pct = 50) => Math.max(0, minSubmitMs(durationMin, pct) - (now - startedAt));
