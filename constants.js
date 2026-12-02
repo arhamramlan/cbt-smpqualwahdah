@@ -21,4 +21,4 @@ export const LIMITS = {
 export const TOKEN_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F]/;
 export const PREF_DEFAULTS = { dark: false, fs: 1, ar: 1.25 };
-export const DEFAULT_MIN_SUBMIT_PCT = 50;      // siswa baru boleh mengumpulkan setelah 50% durasi ujian berjalan
+export const DEFAULT_MIN_SUBMIT_PCT = 50;      // murid baru boleh mengumpulkan setelah 50% durasi ujian berjalan
