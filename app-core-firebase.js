@@ -93,6 +93,7 @@ function setSession(data) {
 let adminStarted = false;
 function renderUserInterface() {
   ['viewLogin', 'viewAdmin', 'viewTeacher', 'viewStudent', 'navUserArea'].forEach((id) => $(id)?.classList.add('hidden'));
+  window.applyShell?.(session);
   if (!session) return $('viewLogin')?.classList.remove('hidden');
 
   $('navUserArea')?.classList.remove('hidden');
@@ -614,7 +615,7 @@ window.clearOldLogs = async function () {
 function initSettingsListener() {
   listen('settings', doc(db, 'settings', 'academic'), (s) => {
     settingsCache = s.exists() ? s.data() : {};
-    $('headerSchoolName').innerText = settingsCache.schoolName || "SMP Qur'an Al Wahdah";
+    $('headerSchoolName').innerText = settingsCache.schoolName || "SMP Qur'an Al Wahdah"; if ($('sideSchoolName')) $('sideSchoolName').innerText = settingsCache.schoolName || "SMP Qur'an Al Wahdah";
     $('headerSubTitle').innerText = `Sistem CBT - Tahun Ajaran ${settingsCache.academicYear || '2026/2027'} (${settingsCache.semester || 'Ganjil'})`;
   });
 }
