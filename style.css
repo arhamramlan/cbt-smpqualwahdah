@@ -9,17 +9,17 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 }
 .admin-tab-btn:hover, .teacher-tab-btn:hover { background-color: #f1f5f9; color: #0f172a; }
 .admin-tab-btn.active-tab, .teacher-tab-btn.active-tab {
-  background-color: #1e3a8a; color: #fff; box-shadow: 0 1px 3px 0 rgb(0 0 0 / .1);
+  background-color: #1e1b4b; color: #fff; box-shadow: 0 1px 3px 0 rgb(0 0 0 / .1);
 }
 
 /* ===== Komponen yang dipakai ulang (mengurangi class berulang di HTML) ===== */
 .card { background: #fff; padding: 1.25rem; border-radius: .75rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
 .inp { width: 100%; padding: .4rem .75rem; border: 1px solid #cbd5e1; border-radius: .5rem; font-size: .75rem; background: #fff; }
-.inp:focus { outline: none; border-color: #1e40af; box-shadow: 0 0 0 1px #1e40af; }
+.inp:focus { outline: none; border-color: #312e81; box-shadow: 0 0 0 1px #312e81; }
 .lbl { display: block; font-weight: 700; color: #334155; margin-bottom: .25rem; font-size: .75rem; }
 .btn { padding: .375rem .75rem; border-radius: .5rem; font-size: .75rem; font-weight: 700; color: #fff; transition: background .15s; cursor: pointer; }
 .btn-sm { padding: .125rem .5rem; font-size: .625rem; border-radius: .25rem; }
-.btn-blue { background: #1e40af; } .btn-blue:hover { background: #1e3a8a; }
+.btn-blue { background: #312e81; } .btn-blue:hover { background: #1e1b4b; }
 .btn-green { background: #059669; } .btn-green:hover { background: #047857; }
 .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
 .btn-red { background: #e11d48; } .btn-red:hover { background: #be123c; }
@@ -38,10 +38,10 @@ textarea[dir="rtl"], input[dir="rtl"], .font-arabic { font-family: 'Amiri', 'Tra
 .nav-q { width: 2.25rem; height: 2.25rem; border-radius: .5rem; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; font-size: .75rem; }
 .nav-q.answered { background: #059669; border-color: #059669; color: #fff; }
 .nav-q.doubt { background: #f59e0b; border-color: #f59e0b; color: #fff; }
-.nav-q.current { outline: 3px solid #1e40af; outline-offset: 1px; }
+.nav-q.current { outline: 3px solid #312e81; outline-offset: 1px; }
 .opt-row { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem; border: 2px solid #e2e8f0; border-radius: .75rem; background: #fff; cursor: pointer; }
-.opt-row:hover { border-color: #93c5fd; }
-.opt-row.picked { border-color: #1e40af; background: #eff6ff; }
+.opt-row:hover { border-color: #c7d2fe; }
+.opt-row.picked { border-color: #312e81; background: #fef9c3; }
 
 @media print {
   header, nav, button, input, select, .print\:hidden { display: none !important; }
@@ -49,7 +49,7 @@ textarea[dir="rtl"], input[dir="rtl"], .font-arabic { font-family: 'Amiri', 'Tra
 }
 
 /* ===== v2: ukuran huruf, teks Arab, mobile ===== */
-:root { --fs: 1; --ar-fs: 1.25; --css-v: 8; }
+:root { --fs: 1; --ar-fs: 1.25; --css-v: 9; }
 /* Ukuran huruf: seluruh aplikasi memakai satuan rem (Tailwind), jadi cukup skala ukuran dasar halaman */
 html { font-size: calc(16px * var(--fs, 1)); }
 .exam-text { font-size: .875rem; }
@@ -73,9 +73,9 @@ html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #273449 !imp
 html.dark .bg-slate-200 { background-color: #334155 !important; }
 html.dark .text-slate-800, html.dark .text-slate-700, html.dark .text-slate-600 { color: #e2e8f0 !important; }
 html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
-html.dark .text-blue-900, html.dark .text-blue-800 { color: #93c5fd !important; }
+html.dark .text-blue-900, html.dark .text-blue-800 { color: #c7d2fe !important; }
 html.dark .border, html.dark .border-b, html.dark .border-t, html.dark .border-slate-200, html.dark .border-slate-300, html.dark .opt-row, html.dark .inp, html.dark .nav-q { border-color: #475569 !important; }
-html.dark .opt-row.picked { background-color: #1e3a8a !important; border-color: #3b82f6 !important; }
+html.dark .opt-row.picked { background-color: #1e1b4b !important; border-color: #facc15 !important; }
 html.dark .btn-gray { background: #475569; color: #f1f5f9; }
 html.dark #viewExam { background: #0f172a; }
 html.dark .bg-amber-50, html.dark .bg-emerald-50, html.dark .bg-blue-50, html.dark .bg-rose-50 { background-color: #1e293b !important; }
@@ -137,7 +137,7 @@ body { background: #f1f5f9; }
 
 .mini-day { position: relative; width: 1.75rem; height: 1.75rem; margin: 0 auto; border-radius: 9999px; font-size: .68rem; font-weight: 600; color: #475569; }
 .mini-day:hover { background: #f1f5f9; }
-.mini-day.today { background: #0f172a; color: #fff; }
+.mini-day.today { background: #1e1b4b; color: #fff; }
 .mini-day.has::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 9999px; background: #f59e0b; }
 .sched-card { display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-radius: .9rem; border-left: 4px solid #0f172a; background: linear-gradient(90deg, #fffbeb, #fef9c3); }
 .remind { display: flex; align-items: center; gap: .65rem; padding: .55rem; border-radius: .8rem; background: #f8fafc; }
@@ -158,3 +158,34 @@ html.dark .remind, html.dark #sidebar .bg-slate-50 { background: #273449 !import
 #appShell:not(.authed) #rightPanel { display: none !important; }          /* panel kanan jangan muncul di halaman login */
 .icon-btn.font-arabic { font-size: 1.1rem; line-height: 1; color: #334155; }
 html.dark .icon-btn.font-arabic { color: #e2e8f0; }
+
+/* ===== v9: tema warna baru — navy ungu tua + kuning + latar lembut (mengikuti template baru) ===== */
+:root { --navy: #1e1b4b; --navy-2: #312e81; --gold: #facc15; --gold-soft: #fef9c3; --surface: #f6f7fb; }
+html body { background: var(--surface); }
+#viewExam { background: var(--surface); }
+.bg-blue-950, .bg-blue-900, .bg-blue-800 { background-color: var(--navy) !important; }
+.bg-blue-700, .bg-blue-600 { background-color: var(--navy-2) !important; }
+.hover\:bg-blue-900:hover, .hover\:bg-blue-800:hover { background-color: var(--navy-2) !important; }
+.hover\:bg-blue-700:hover, .hover\:bg-blue-600:hover { background-color: var(--navy) !important; }
+.bg-blue-100, .bg-blue-50 { background-color: var(--gold-soft) !important; }
+.text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-blue-600 { color: var(--navy-2) !important; }
+.text-blue-200, .text-blue-300 { color: #c7d2fe !important; }
+.border-blue-200, .border-blue-300 { border-color: #fde68a !important; }
+.border-l-blue-600 { border-left-color: var(--navy-2) !important; }
+.btn-blue { background: var(--navy-2); } .btn-blue:hover { background: var(--navy); }
+.nav-q.current { outline-color: var(--navy-2); }
+.card { border-radius: 1rem; }
+.btn { border-radius: .65rem; }
+a.text-blue-700:hover { color: var(--navy) !important; }
+
+html.dark .text-blue-950, html.dark .text-blue-900, html.dark .text-blue-800, html.dark .text-blue-700, html.dark .text-blue-600 { color: #c7d2fe !important; }
+html.dark .bg-blue-100, html.dark .bg-blue-50 { background-color: #3f3a1c !important; }
+html.dark .bg-blue-100.text-blue-800, html.dark .bg-blue-100.text-blue-900 { color: #fde68a !important; }
+html.dark .bg-blue-700, html.dark .bg-blue-600 { background-color: #4338ca !important; }
+html.dark .btn-blue { background: #4338ca; } html.dark .btn-blue:hover { background: #4f46e5; }
+html.dark .bg-blue-900, html.dark .bg-blue-800 { background-color: #312e81 !important; }
+html.dark #viewExam { background: #0f172a; }
+
+/* avatar kecil (daftar pengguna) & foto profil */
+.avatar-sm { width: 1.6rem; height: 1.6rem; border-radius: 9999px; overflow: hidden; background: #fde047; color: #0f172a; font-size: .6rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
