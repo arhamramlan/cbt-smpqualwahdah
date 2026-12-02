@@ -8,6 +8,7 @@ const { listen, stopListen, log: logActivity, getSession } = window.CBT;
 const coarse = matchMedia('(pointer:coarse)').matches;       // HP/tablet: blur & fullscreen tidak dihitung pelanggaran
 let ex = null;                                                // { sched, ref, sess, qs, passages, cur, timer, saveT, lastViol, fsOk, lastAnnounce }
 
+window.CBT.unreadMessages = () => msgs.filter((m) => !m.read).length;
 window.CBT.examActive = () => !!ex && ex.sess.status !== 'Selesai';          // dipakai core: tidak boleh logout saat ujian berjalan
 window.initStudentView = (u) => {
   const w = $('studentWelcome'); if (w) w.innerText = `${u.name} • Kelas ${u.class || '-'}`;
@@ -30,7 +31,7 @@ function startStudentList(u) {
 let msgs = [];
 function startMsgListener(u) {
   listen('stuMsgs', query(collection(db, 'messages'), where('toUid', '==', u.uid)), (snap) => {
-    msgs = snap.docs.map((d) => ({ id: d.id, ref: d.ref, ...d.data() })).sort((a, b) => b.ts - a.ts); showMessages();
+    msgs = snap.docs.map((d) => ({ id: d.id, ref: d.ref, ...d.data() })).sort((a, b) => b.ts - a.ts); showMessages(); window.CBTCal && document.dispatchEvent(new Event('cbt-msgs'));
   });
 }
 const markRead = (m) => { if (m.read) return; m.read = true; updateDoc(m.ref, { read: true }).catch(() => {}); };
