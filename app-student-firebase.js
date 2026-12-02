@@ -1,4 +1,4 @@
-// app-student-firebase.js — mesin ujian siswa: token, soal (termasuk bacaan & menjodohkan), timer, simpan otomatis, pelanggaran, pengumuman
+// app-student-firebase.js — mesin ujian murid: token, soal (termasuk bacaan & menjodohkan), timer, simpan otomatis, pelanggaran, pengumuman
 import { db, collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where } from './firebase-config.js';
 import { LETTERS, EXAM_HINT, LIMITS, DEFAULT_MIN_SUBMIT_PCT } from './constants.js';
 import { toArr, computeResult, resultFields, buildOrder, buildOptOrder, isFilled, minSubmitMs, submitLockLeft } from './scoring.js';
@@ -65,7 +65,7 @@ function drawExamList() {
   const now = Date.now(), today = new Date().toDateString(), all = new Map();
   [...stu.byClass, ...stu.byUid].forEach((s) => all.set(s.id, s));
   const list = [...all.values()].filter((s) => {
-    if (s.active === false || (s.targetUids && !s.targetUids.includes(stu.u.uid))) return false;      // remedial/susulan hanya untuk siswa yang dipilih
+    if (s.active === false || (s.targetUids && !s.targetUids.includes(stu.u.uid))) return false;      // remedial/susulan hanya untuk murid yang dipilih
     const sess = stu.sessions[s.id], st = s.startAt || 0, end = st + ((s.duration || 0) + (s.lateTolerance || 0)) * 60000;
     return sess?.status === 'Mengerjakan' || !st || new Date(st).toDateString() === today || (now >= st && now <= end);
   }).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
@@ -252,7 +252,7 @@ async function violation(reason) {
   ex.lastViol = Date.now(); ex.sess.violations = (ex.sess.violations || 0) + 1;
   const max = ex.sched.maxViolations || 3, lock = ex.sess.violations >= max;
   if (lock) ex.sess.status = 'Terkunci';
-  if (ex.finishing) return;                                       // siswa baru menekan "Kumpulkan": jangan tulis status Terkunci
+  if (ex.finishing) return;                                       // murid baru menekan "Kumpulkan": jangan tulis status Terkunci
   try { await updateDoc(ex.ref, { violations: ex.sess.violations, lastViolation: reason, ...(lock ? { status: 'Terkunci' } : {}) }); } catch (e) { /* abaikan */ }
   drawViolations();
   if (lock) { showLocked(); logActivity(`Ujian ${ex.sched.title} terkunci (${reason})`); }
