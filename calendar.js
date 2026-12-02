@@ -46,14 +46,24 @@ window.calPrev = () => move(-1); window.calNext = () => move(1);
 window.calToday = () => { const n = new Date(); cal.y = n.getFullYear(); cal.m = n.getMonth(); cal.sel = keyOf(n); draw(); };
 window.calPick = (k) => { cal.sel = cal.sel === k ? null : k; draw(); };
 
-window.openCalendar = function () {
-  const u = getSession(); if (!u) return;
+// ---- feed data: dimulai saat login (dipakai kalender penuh & widget di panel kanan), dilepas otomatis saat logout ----
+const subs = []; let feedUid = null;
+function notify() { subs.forEach((f) => { try { f(); } catch (e) { /* abaikan */ } }); if (!$('modalCalendar').classList.contains('hidden')) draw(); }
+window.startCalendarFeed = function () {
+  const u = getSession(); if (!u || feedUid === u.uid) return; feedUid = u.uid;
   const mapDocs = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
   if (u.role === 'siswa') {
-    if (u.class) listen('calClass', query(collection(db, 'examList'), where('classes', 'array-contains', u.class)), (s) => { cal.a = mapDocs(s); draw(); });
-    listen('calUid', query(collection(db, 'examList'), where('targetUids', 'array-contains', u.uid)), (s) => { cal.b = mapDocs(s); draw(); });
-  } else listen('calAll', collection(db, 'examList'), (s) => { cal.a = mapDocs(s); cal.b = []; draw(); });
+    if (u.class) listen('calClass', query(collection(db, 'examList'), where('classes', 'array-contains', u.class)), (s) => { cal.a = mapDocs(s); notify(); });
+    listen('calUid', query(collection(db, 'examList'), where('targetUids', 'array-contains', u.uid)), (s) => { cal.b = mapDocs(s); notify(); });
+  } else listen('calAll', collection(db, 'examList'), (s) => { cal.a = mapDocs(s); cal.b = []; notify(); });
+};
+window.CBTCal = { events, onChange: (fn) => subs.push(fn), key: keyOf, tone };
+
+window.openCalendar = function (dateKey) {
+  if (!getSession()) return;
+  window.startCalendarFeed();
   const n = new Date(); cal.y = n.getFullYear(); cal.m = n.getMonth(); cal.sel = null;
+  if (typeof dateKey === 'string' && /^\d+-\d+-\d+$/.test(dateKey)) { const [y, m] = dateKey.split('-').map(Number); cal.y = y; cal.m = m; cal.sel = dateKey; }
   $('modalCalendar').classList.remove('hidden'); draw();
 };
-window.closeCalendar = () => { ['calClass', 'calUid', 'calAll'].forEach(stopListen); $('modalCalendar').classList.add('hidden'); };
+window.closeCalendar = () => $('modalCalendar').classList.add('hidden');
