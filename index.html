@@ -20,7 +20,7 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <script>try{var p=JSON.parse(localStorage.getItem('cbt_prefs')||'{}');if(p.dark)document.documentElement.classList.add('dark')}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen text-sm">
 
@@ -42,6 +42,7 @@
           <button onclick="switchAdminTab('adminTabAssign')" id="btnAdminAssign" class="admin-tab-btn"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Penugasan Guru</button>
           <button onclick="switchAdminTab('adminTabCards')" id="btnAdminCards" class="admin-tab-btn"><i class="fa-solid fa-id-card mr-1.5"></i>Cetak Kartu Akses</button>
           <button onclick="switchAdminTab('adminTabResults')" id="btnAdminResults" class="admin-tab-btn"><i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Hasil Ujian</button>
+          <button onclick="switchAdminTab('adminTabHelp')" id="btnAdminHelp" class="admin-tab-btn"><i class="fa-solid fa-life-ring"></i>Pesan Bantuan <span id="helpBadge" class="hidden ml-auto bg-rose-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">0</span></button>
           <button onclick="switchAdminTab('adminTabLogs')" id="btnAdminLogs" class="admin-tab-btn"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Log Aktivitas</button>
           <button onclick="switchAdminTab('adminTabSettings')" id="btnAdminSettings" class="admin-tab-btn"><i class="fa-solid fa-sliders mr-1.5"></i>Pengaturan Sistem</button>
           <button onclick="openCalendar()" class="side-btn"><i class="fa-solid fa-calendar-days"></i>Kalender Ujian</button>
@@ -53,24 +54,27 @@
           <button onclick="switchTeacherTab('tabMonitoring')" id="btnTabMonitoring" class="teacher-tab-btn"><i class="fa-solid fa-desktop mr-1.5"></i>Monitoring Real-Time</button>
           <button onclick="switchTeacherTab('tabGrading')" id="btnTabGrading" class="teacher-tab-btn"><i class="fa-solid fa-pen-nib mr-1.5"></i>Koreksi Uraian</button>
           <button onclick="switchTeacherTab('tabReports')" id="btnTabReports" class="teacher-tab-btn"><i class="fa-solid fa-file-invoice mr-1.5"></i>Laporan & Analytics</button>
+          <button onclick="openHelp()" class="side-btn"><i class="fa-solid fa-life-ring"></i>Bantuan Admin <span data-help-badge class="hidden ml-auto bg-rose-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">0</span></button>
           <button onclick="openCalendar()" class="side-btn"><i class="fa-solid fa-calendar-days"></i>Kalender Ujian</button>
         </div>
         <div id="menuStudent" class="hidden space-y-1">
           <button onclick="studentGo('list', this)" class="side-btn active-tab"><i class="fa-solid fa-table-columns"></i>Dashboard Ujian</button>
+          <button onclick="openHelp()" class="side-btn"><i class="fa-solid fa-life-ring"></i>Bantuan Admin <span data-help-badge class="hidden ml-auto bg-rose-600 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">0</span></button>
           <button onclick="openCalendar()" class="side-btn"><i class="fa-solid fa-calendar-days"></i>Kalender Ujian</button>
           <button onclick="studentGo('rules', this)" class="side-btn"><i class="fa-solid fa-triangle-exclamation"></i>Tata Tertib</button>
           <button onclick="studentGo('token', this)" class="side-btn"><i class="fa-solid fa-key"></i>Token Manual</button>
         </div>
       </nav>
       <div class="xl:hidden flex items-center gap-2.5 bg-slate-50 rounded-2xl p-2.5">
-        <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 font-extrabold flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-user"></i></div>
+        <div id="sideAvatar" class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 font-extrabold flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-user"></i></div>
         <div class="min-w-0 flex-1"><p id="sideUserName" class="font-bold text-xs truncate"></p><p id="sideUserRole" class="text-[10px] text-slate-400"></p></div>
       </div>
       <div class="side-prefs md:hidden"><button onclick="CBTPrefs.bumpFont(-1)">A−</button><button onclick="CBTPrefs.bumpFont(1)">A+</button><button onclick="CBTPrefs.bumpArabic(-1)" class="font-arabic">ع−</button><button onclick="CBTPrefs.bumpArabic(1)" class="font-arabic">ع+</button></div>
       <div class="help-card">
         <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 flex items-center justify-center mx-auto"><i class="fa-solid fa-headset"></i></div>
-        <p class="font-bold text-sm mt-2">Butuh bantuan?</p><p class="text-[11px] text-slate-300">Hubungi pengawas atau admin sekolah.</p>
-        <button onclick="handleLogout()" class="mt-3 w-full bg-white text-slate-900 font-bold text-xs rounded-lg py-2"><i class="fa-solid fa-right-from-bracket mr-1"></i>Keluar</button>
+        <p class="font-bold text-sm mt-2">Butuh bantuan?</p><p class="text-[11px] text-slate-300">Ada kendala? Kirim pesan langsung ke admin sekolah.</p>
+        <button id="btnHelpOpen" onclick="openHelp()" class="mt-3 w-full bg-amber-300 text-slate-900 font-bold text-xs rounded-lg py-2"><i class="fa-solid fa-paper-plane mr-1"></i>Kirim Pesan ke Admin</button>
+        <button onclick="handleLogout()" class="mt-2 w-full bg-white text-slate-900 font-bold text-xs rounded-lg py-2"><i class="fa-solid fa-right-from-bracket mr-1"></i>Keluar</button>
       </div>
     </aside>
 
@@ -93,7 +97,7 @@
           <div id="navUserArea" class="flex items-center gap-1.5 md:gap-2 hidden">
             <span id="navUserInfo" class="hidden lg:inline-block text-xs bg-amber-100 text-amber-900 px-3 py-1.5 rounded-full font-bold truncate max-w-[12rem]"></span>
             <button id="btnCalendarHeader" title="Kalender ujian" onclick="openCalendar()" class="icon-btn"><i class="fa-solid fa-calendar-days"></i></button>
-            <button id="btnProfileHeader" title="Ganti password" onclick="openProfileModal()" class="icon-btn"><i class="fa-solid fa-lock"></i></button>
+            <button id="btnProfileHeader" title="Profil & password" onclick="openProfileModal()" class="icon-btn"><i class="fa-solid fa-user-pen"></i></button>
             <button id="btnLogoutHeader" title="Keluar" class="icon-btn danger"><i class="fa-solid fa-right-from-bracket"></i></button>
           </div>
         </div>
@@ -145,7 +149,7 @@
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Peran / Role</label>
                 <select id="userRole" onchange="toggleRoleFields()" class="w-full px-3 py-1.5 border rounded-lg bg-slate-50">
-                  <option value="siswa">Siswa</option>
+                  <option value="siswa">Murid</option>
                   <option value="guru">Guru</option>
                   <option value="admin">Admin</option>
                 </select>
@@ -204,7 +208,7 @@
               <input type="text" id="searchUser" onkeyup="filterUserTableUI()" placeholder="Cari Nama/Username..." class="px-3 py-1 border rounded-lg text-xs w-full md:w-40">
               <select id="filterRole" onchange="filterUserTableUI()" class="px-2 py-1 border rounded-lg text-xs">
                 <option value="">Semua Peran</option>
-                <option value="siswa">Siswa</option>
+                <option value="siswa">Murid</option>
                 <option value="guru">Guru</option>
                 <option value="admin">Admin</option>
               </select>
@@ -267,7 +271,7 @@
                     <th class="p-2.5">Kode Kelas</th>
                     <th class="p-2.5">Tingkat</th>
                     <th class="p-2.5">Wali Kelas</th>
-                    <th class="p-2.5">Jml Siswa</th>
+                    <th class="p-2.5">Jml Murid</th>
                     <th class="p-2.5 text-center">Aksi</th>
                   </tr>
                 </thead>
@@ -384,10 +388,10 @@
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4 print:p-0 print:border-none">
           <div class="flex justify-between items-center border-b pb-3 print:hidden">
             <div>
-              <h3 class="font-bold text-slate-800"><i class="fa-solid fa-id-card text-blue-600 mr-2"></i>Cetak Kartu Akses (Siswa &amp; Guru)</h3>
+              <h3 class="font-bold text-slate-800"><i class="fa-solid fa-id-card text-blue-600 mr-2"></i>Cetak Kartu Akses (Murid &amp; Guru)</h3>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-2">
-              <select id="cardRoleFilter" onchange="renderExamCards()" class="px-3 py-1.5 border rounded-lg text-xs font-semibold bg-slate-50"><option value="siswa">Kartu Siswa</option><option value="guru">Kartu Guru</option></select>
+              <select id="cardRoleFilter" onchange="renderExamCards()" class="px-3 py-1.5 border rounded-lg text-xs font-semibold bg-slate-50"><option value="siswa">Kartu Murid</option><option value="guru">Kartu Guru</option></select>
               <select id="cardClassFilter" onchange="renderExamCards()" class="px-3 py-1.5 border rounded-lg text-xs font-semibold bg-slate-50"></select>
               <button data-card-dl onclick="downloadCardsPDF()" class="btn btn-red"><i class="fa-solid fa-file-pdf mr-1"></i>Unduh PDF</button>
               <button data-card-dl onclick="downloadCardsZip()" class="btn btn-green"><i class="fa-solid fa-file-zipper mr-1"></i>Unduh ZIP (PNG)</button>
@@ -417,6 +421,15 @@
           <div class="overflow-x-auto"><table class="w-full text-xs text-left text-slate-600">
             <thead class="bg-slate-100 font-bold uppercase"><tr><th class="p-2.5">Nama</th><th class="p-2.5">Kelas</th><th class="p-2.5">Status</th><th class="p-2.5">Pelanggaran</th><th class="p-2.5">Nilai</th><th class="p-2.5">Keterangan</th><th class="p-2.5">Selesai</th></tr></thead>
             <tbody id="adminResBody"></tbody></table></div>
+        </div>
+      </div>
+      <div id="adminTabHelp" class="admin-tab-content hidden space-y-5">
+        <div class="card space-y-4">
+          <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 border-b pb-3">
+            <div><h3 class="font-bold text-slate-800"><i class="fa-solid fa-life-ring text-blue-600 mr-2"></i>Pesan Bantuan dari Guru &amp; Murid</h3><p class="text-[11px] text-slate-500">Membuka tab ini menandai pesan baru sebagai "dibaca". Balasan langsung tampil di dashboard pengirim.</p></div>
+            <select onchange="helpFilter(this.value)" class="inp w-auto font-semibold"><option value="aktif">Perlu ditindak</option><option value="selesai">Selesai</option><option value="semua">Semua</option></select>
+          </div>
+          <div id="helpAdminList" class="space-y-3"></div>
         </div>
       </div>
       <div id="adminTabLogs" class="admin-tab-content hidden space-y-5">
@@ -489,7 +502,7 @@
           <div onclick="switchTeacherTab('tabSchedule')" class="card border-l-4 border-l-blue-600 hover:shadow-md cursor-pointer"><p class="text-xs font-bold text-slate-500 uppercase">Ujian Aktif Hari Ini</p><h3 id="statActiveExams" class="text-2xl font-extrabold text-blue-900 mt-1">0</h3></div>
           <div onclick="switchTeacherTab('tabBank')" class="card border-l-4 border-l-emerald-600 hover:shadow-md cursor-pointer"><p class="text-xs font-bold text-slate-500 uppercase">Total Soal Bank</p><h3 id="statTotalQuestions" class="text-2xl font-extrabold text-emerald-900 mt-1">0</h3></div>
           <div onclick="switchTeacherTab('tabGrading')" class="card border-l-4 border-l-amber-500 hover:shadow-md cursor-pointer"><p class="text-xs font-bold text-slate-500 uppercase">Perlu Dikoreksi</p><h3 id="statPendingGrading" class="text-2xl font-extrabold text-amber-900 mt-1">0</h3></div>
-          <div onclick="switchTeacherTab('tabMonitoring')" class="card border-l-4 border-l-rose-600 hover:shadow-md cursor-pointer"><p class="text-xs font-bold text-slate-500 uppercase">Siswa Mengerjakan</p><h3 id="statOnlineStudents" class="text-2xl font-extrabold text-rose-900 mt-1">0</h3></div>
+          <div onclick="switchTeacherTab('tabMonitoring')" class="card border-l-4 border-l-rose-600 hover:shadow-md cursor-pointer"><p class="text-xs font-bold text-slate-500 uppercase">Murid Mengerjakan</p><h3 id="statOnlineStudents" class="text-2xl font-extrabold text-rose-900 mt-1">0</h3></div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="lg:col-span-2 card space-y-3"><h3 class="font-bold text-slate-800 border-b pb-2"><i class="fa-solid fa-clock-rotate-left text-blue-600 mr-2"></i>Ujian Berlangsung Hari Ini</h3><div id="summaryExamsList" class="space-y-2"></div></div>
@@ -502,7 +515,7 @@
         <div class="card space-y-4">
           <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 border-b pb-3">
             <div><h3 class="font-bold text-slate-800"><i class="fa-solid fa-folder-open text-blue-600 mr-2"></i>Paket Soal & Modul Bank Soal</h3><p class="text-xs text-slate-500">Hanya paket milik Anda / mapel yang Anda ampu.</p></div>
-            <div class="flex gap-2"><button onclick="openBankModal()" class="btn btn-green"><i class="fa-solid fa-database mr-1"></i>Bank Soal Bersama</button><button onclick="openCreatePackageModal()" class="btn btn-blue"><i class="fa-solid fa-plus mr-1"></i>Buat Paket Baru</button></div>
+            <div class="flex flex-wrap gap-2"><button id="btnShowArchived" onclick="togglePkgArchived()" class="btn btn-gray">Tampilkan arsip</button><button onclick="openBankModal()" class="btn btn-green"><i class="fa-solid fa-database mr-1"></i>Bank Soal Bersama</button><button onclick="openCreatePackageModal()" class="btn btn-blue"><i class="fa-solid fa-plus mr-1"></i>Buat Paket Baru</button></div>
           </div>
           <div id="packageGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
         </div>
@@ -550,8 +563,8 @@
               <div class="flex flex-wrap gap-x-4 gap-y-1 font-semibold text-slate-700">
                 <label><input type="checkbox" id="schedRandomizeSoal" checked class="mr-1.5">Acak Soal</label>
                 <label><input type="checkbox" id="schedRandomizeOpsi" checked class="mr-1.5">Acak Opsi</label>
-                <label><input type="checkbox" id="schedShowResult" class="mr-1.5">Tampil Nilai ke Siswa</label>
-                <label title="Dimatikan: siswa cukup memilih ujian dari daftar, tanpa mengetik token"><input type="checkbox" id="schedRequireToken" checked class="mr-1.5">Wajib Token</label>
+                <label><input type="checkbox" id="schedShowResult" class="mr-1.5">Tampil Nilai ke Murid</label>
+                <label title="Dimatikan: murid cukup memilih ujian dari daftar, tanpa mengetik token"><input type="checkbox" id="schedRequireToken" checked class="mr-1.5">Wajib Token</label>
               </div>
               <button type="submit" class="btn btn-blue w-full py-2"><i class="fa-solid fa-paper-plane mr-1"></i>Terbitkan Jadwal</button>
             </form>
@@ -570,12 +583,12 @@
         <div class="card space-y-4">
           <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 border-b pb-3">
             <h3 class="font-bold text-slate-800"><i class="fa-solid fa-desktop text-blue-600 mr-2"></i>Monitoring Real-Time</h3>
-            <div class="flex items-center gap-2"><span id="monitoringLastUpdated" class="text-[10px] text-slate-400"></span><button onclick="allowAllLate()" class="btn btn-green" title="Izinkan semua siswa yang belum masuk untuk masuk walau terlambat">Izinkan Semua yang Belum Masuk</button><select id="monitorExamSelect" onchange="renderMonitoringData()" class="inp w-auto font-semibold"></select></div>
+            <div class="flex items-center gap-2"><span id="monitoringLastUpdated" class="text-[10px] text-slate-400"></span><button onclick="allowAllLate()" class="btn btn-green" title="Izinkan semua murid yang belum masuk untuk masuk walau terlambat">Izinkan Semua yang Belum Masuk</button><select id="monitorExamSelect" onchange="renderMonitoringData()" class="inp w-auto font-semibold"></select></div>
           </div>
           <div class="border border-amber-200 bg-amber-50 rounded-lg p-2.5 space-y-1.5">
-            <label class="lbl"><i class="fa-solid fa-bullhorn mr-1 text-amber-600"></i>Pengumuman untuk semua peserta ujian ini (tampil real-time di layar siswa)</label>
+            <label class="lbl"><i class="fa-solid fa-bullhorn mr-1 text-amber-600"></i>Pengumuman untuk semua peserta ujian ini (tampil real-time di layar murid)</label>
             <div class="flex gap-2"><input type="text" id="announceText" maxlength="200" placeholder="Contoh: Waktu ujian ditambah 10 menit / Harap tenang" class="inp flex-1" onkeydown="if(event.key==='Enter')sendAnnouncement()">
-              <button onclick="sendAnnouncement()" class="btn btn-amber">Kirim</button><button onclick="openMessageModal()" class="btn btn-blue" title="Kirim pesan ke siswa tertentu">✉ Pesan Pribadi</button><button onclick="clearAnnouncement()" class="btn btn-gray">Hapus</button></div>
+              <button onclick="sendAnnouncement()" class="btn btn-amber">Kirim</button><button onclick="openMessageModal()" class="btn btn-blue" title="Kirim pesan ke murid tertentu">✉ Pesan Pribadi</button><button onclick="clearAnnouncement()" class="btn btn-gray">Hapus</button></div>
             <p id="announceLast" class="text-[10px] text-slate-500"></p>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
@@ -585,7 +598,7 @@
             <div class="bg-rose-50 p-2 rounded-lg border border-rose-200"><span class="block text-[10px] text-rose-600 font-bold">TERKUNCI</span><strong id="monCountLocked" class="text-base text-rose-800">0</strong></div>
           </div>
           <div class="overflow-x-auto"><table class="w-full text-xs text-left text-slate-600">
-            <thead class="bg-slate-100 font-bold uppercase"><tr><th class="p-2.5">Siswa</th><th class="p-2.5">Kelas</th><th class="p-2.5">Status</th><th class="p-2.5">Terjawab</th><th class="p-2.5">Pelanggaran</th><th class="p-2.5 text-center">Kontrol</th></tr></thead>
+            <thead class="bg-slate-100 font-bold uppercase"><tr><th class="p-2.5">Murid</th><th class="p-2.5">Kelas</th><th class="p-2.5">Status</th><th class="p-2.5">Terjawab</th><th class="p-2.5">Pelanggaran</th><th class="p-2.5 text-center">Kontrol</th></tr></thead>
             <tbody id="monitoringTableBody"></tbody></table></div>
         </div>
       </div>
@@ -620,11 +633,11 @@
       </div>
     </section>
 
-    <!-- VIEW 4: DASHBOARD SISWA -->
+    <!-- VIEW 4: DASHBOARD MURID -->
     <section id="viewStudent" class="hidden space-y-6">
       <div class="max-w-2xl mx-auto w-full flex items-center gap-3 rounded-2xl p-4 text-white" style="background:#1e1b4b">
         <div class="w-11 h-11 rounded-xl bg-amber-300 text-slate-900 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-pen-to-square"></i></div>
-        <div class="min-w-0"><h2 class="text-base font-bold">Ruang Ujian Siswa</h2><p class="text-xs text-indigo-200 truncate" id="studentWelcome">SMP Qur'an Al Wahdah</p></div></div>
+        <div class="min-w-0"><h2 class="text-base font-bold">Ruang Ujian Murid</h2><p class="text-xs text-indigo-200 truncate" id="studentWelcome">SMP Qur'an Al Wahdah</p></div></div>
       <div id="studentTokenCard" class="max-w-2xl mx-auto grid gap-4">
         <div id="studentMessages" class="hidden space-y-2"></div>
         <div class="card p-4 md:p-5 space-y-3">
@@ -663,7 +676,7 @@
 
         <aside id="rightPanel" class="hidden xl:block xl:w-80 shrink-0 space-y-4 print:hidden">
           <div class="card text-center space-y-1">
-            <div class="flex justify-between items-center text-xs"><b class="text-slate-700">Profil</b><button onclick="openProfileModal()" title="Ganti password" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-pen"></i></button></div>
+            <div class="flex justify-between items-center text-xs"><b class="text-slate-700">Profil</b><button onclick="openProfileModal()" title="Ubah profil" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-pen"></i></button></div>
             <div id="rpAvatar" class="w-20 h-20 rounded-full mx-auto bg-gradient-to-br from-amber-300 to-amber-500 text-slate-900 text-2xl font-extrabold flex items-center justify-center shadow"></div>
             <h3 id="rpName" class="font-extrabold text-sm pt-1"></h3><p id="rpRole" class="text-xs text-slate-500"></p><p id="rpMeta" class="text-[11px] text-slate-400"></p>
           </div>
@@ -751,12 +764,12 @@
 
   <!-- MODAL: PESAN PRIBADI -->
   <div id="modalMessage" class="modal hidden"><div class="max-w-md">
-    <h3 class="font-bold border-b pb-2 mb-1"><i class="fa-solid fa-envelope text-blue-600 mr-2"></i>Kirim Pesan ke Siswa</h3>
+    <h3 class="font-bold border-b pb-2 mb-1"><i class="fa-solid fa-envelope text-blue-600 mr-2"></i>Kirim Pesan ke Murid</h3>
     <p id="msgExamInfo" class="text-[11px] text-slate-500 mb-2"></p>
     <form onsubmit="handleSendMessage(event)" class="space-y-3 text-xs">
       <div><div class="flex justify-between items-center"><label class="lbl">Penerima (<span id="msgCount">0</span> dipilih)</label>
         <span class="text-[10px]"><a href="#" onclick="msgSelectAll(true);return false" class="text-blue-700 font-bold">Pilih semua</a> • <a href="#" onclick="msgSelectAll(false);return false" class="text-blue-700 font-bold">Kosongkan</a></span></div>
-        <input type="text" id="msgSearch" oninput="msgFilter()" placeholder="Cari nama siswa…" class="inp mb-1">
+        <input type="text" id="msgSearch" oninput="msgFilter()" placeholder="Cari nama murid…" class="inp mb-1">
         <div id="msgRecipients" class="border rounded-lg p-1.5 max-h-48 overflow-y-auto"></div></div>
       <div><label class="lbl">Isi pesan</label><textarea id="msgText" rows="3" maxlength="300" required placeholder="Contoh: Silakan menemui pengawas di depan kelas." class="inp"></textarea></div>
       <div class="flex justify-end gap-2"><button type="button" onclick="closeMessageModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Kirim Pesan</button></div>
@@ -786,9 +799,9 @@
         <div><label class="lbl">Maks Pelanggaran</label><input type="number" id="esMaxViol" min="1" class="inp"></div>
         <div><label class="lbl">KKM</label><input type="number" id="esKkm" class="inp"></div></div>
       <div><label class="lbl">Waktu minimal sebelum boleh mengumpulkan (% dari durasi, 0 = bebas)</label><input type="number" id="esMinSubmit" min="0" max="100" class="inp"></div>
-      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esShowResult">Tampilkan nilai ke siswa</label>
-      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esRequireToken">Wajib token (dimatikan: siswa cukup memilih dari daftar)</label>
-      <p class="text-[10px] text-slate-500">Perubahan berlaku untuk siswa yang belum masuk. Siswa yang sedang mengerjakan tetap memakai durasi saat mereka mulai.</p>
+      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esShowResult">Tampilkan nilai ke murid</label>
+      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esRequireToken">Wajib token (dimatikan: murid cukup memilih dari daftar)</label>
+      <p class="text-[10px] text-slate-500">Perubahan berlaku untuk murid yang belum masuk. Murid yang sedang mengerjakan tetap memakai durasi saat mereka mulai.</p>
       <div class="flex justify-end gap-2"><button type="button" onclick="closeEditSchedule()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
@@ -802,7 +815,7 @@
         <div class="col-span-2"><label class="lbl">Mulai</label><input type="datetime-local" id="fuStart" required class="inp"></div>
         <div><label class="lbl">Durasi (mnt)</label><input type="number" id="fuDuration" min="1" required class="inp"></div></div>
       <div><label class="lbl">Token</label><input type="text" id="fuToken" maxlength="8" required class="inp font-mono uppercase font-bold"></div>
-      <div><div class="flex justify-between"><label class="lbl">Siswa peserta</label><span class="text-[10px]"><a href="#" onclick="fuToggleAll(true);return false" class="text-blue-700 font-bold">Pilih semua</a> • <a href="#" onclick="fuToggleAll(false);return false" class="text-blue-700 font-bold">Kosongkan</a></span></div>
+      <div><div class="flex justify-between"><label class="lbl">Murid peserta</label><span class="text-[10px]"><a href="#" onclick="fuToggleAll(true);return false" class="text-blue-700 font-bold">Pilih semua</a> • <a href="#" onclick="fuToggleAll(false);return false" class="text-blue-700 font-bold">Kosongkan</a></span></div>
         <div id="fuList" class="border rounded-lg p-2 max-h-48 overflow-y-auto"></div></div>
       <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closeFollowUpModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Terbitkan</button></div>
     </form></div></div>
@@ -859,16 +872,36 @@
     <div class="flex justify-end gap-2 pt-2"><button onclick="closeImportQuestionModal()" class="btn btn-gray">Tutup</button>
       <button id="btnSaveImportedDocx" onclick="saveImportedQuestionsDocx()" disabled class="btn btn-green">Simpan Soal Valid</button></div></div></div>
 
-  <!-- MODAL: PASSWORD -->
+  <!-- MODAL: BANTUAN KE ADMIN -->
+  <div id="modalHelp" class="modal hidden"><div class="max-w-md space-y-3">
+    <div class="flex justify-between items-center border-b pb-2"><h3 class="font-bold"><i class="fa-solid fa-life-ring text-blue-600 mr-2"></i>Bantuan Admin</h3><button onclick="closeHelp()" class="btn btn-gray btn-sm">✕ Tutup</button></div>
+    <form onsubmit="handleSendHelp(event)" class="space-y-2 text-xs">
+      <div><label class="lbl">Jenis kendala</label><select id="helpCategory" class="inp"></select></div>
+      <div><label class="lbl">Pesan untuk admin</label><textarea id="helpText" rows="3" maxlength="500" required placeholder="Jelaskan kendala Anda sejelas mungkin…" class="inp"></textarea></div>
+      <button type="submit" class="btn btn-blue w-full py-2"><i class="fa-solid fa-paper-plane mr-1"></i>Kirim ke Admin</button>
+    </form>
+    <h4 class="font-bold text-xs text-slate-700 pt-2 border-t">Riwayat pesan &amp; balasan</h4>
+    <div id="helpHistory" class="space-y-2 max-h-64 overflow-y-auto"></div>
+  </div></div>
+
+  <!-- MODAL: PROFIL SAYA -->
   <div id="modalProfile" class="modal hidden"><div class="max-w-sm">
-    <h3 class="font-bold border-b pb-2 mb-3">Ganti Password</h3>
-    <form onsubmit="handleSaveProfile(event)" class="space-y-3">
-      <p id="profileNotice" class="text-[11px] text-amber-700 hidden">Akun Anda memakai password sementara. Mohon ganti sekarang.</p>
-      <input type="password" id="profileNewPass" minlength="6" placeholder="Password baru (min. 6 karakter)" required class="inp">
+    <h3 class="font-bold border-b pb-2 mb-3"><i class="fa-solid fa-user-pen text-blue-600 mr-2"></i>Profil Saya</h3>
+    <form onsubmit="handleSaveProfile(event)" class="space-y-3 text-xs">
+      <p id="profileNotice" class="text-[11px] text-amber-700 hidden">Akun Anda memakai password sementara. Mohon ganti password sekarang.</p>
+      <div class="flex items-center gap-3">
+        <div id="profilePhotoPreview" class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-slate-900 flex items-center justify-center overflow-hidden shrink-0 shadow"></div>
+        <div class="space-y-1.5 min-w-0"><label class="lbl">Foto Profil</label>
+          <input type="file" id="profilePhotoFile" accept="image/*" onchange="handleProfilePhoto(event)" class="text-[11px] w-full">
+          <button type="button" id="btnRemovePhoto" onclick="removeProfilePhoto()" class="text-[11px] text-rose-600 font-bold hidden">Hapus foto</button>
+          <p class="text-[10px] text-slate-400">Otomatis dipotong persegi dan dikecilkan.</p></div>
+      </div>
+      <div><label class="lbl">Username (untuk masuk)</label><input type="text" id="profileUsername" autocomplete="off" class="inp"><p id="profileUsernameHint" class="text-[10px] text-slate-400 mt-0.5"></p></div>
+      <div><label class="lbl">Password baru (kosongkan bila tidak diganti)</label><input type="password" id="profileNewPass" minlength="6" placeholder="Min. 6 karakter" autocomplete="new-password" class="inp"></div>
       <div class="flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
-  <script type="module" src="ui-prefs.js?v=8"></script>
+  <script type="module" src="ui-prefs.js?v=9"></script>
   <script type="module" src="firebase-config.js"></script>
   <script type="module" src="app-core-firebase.js"></script>
   <script type="module" src="app-exam-firebase.js"></script>
