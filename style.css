@@ -49,7 +49,7 @@ textarea[dir="rtl"], input[dir="rtl"], .font-arabic { font-family: 'Amiri', 'Tra
 }
 
 /* ===== v2: ukuran huruf, teks Arab, mobile ===== */
-:root { --fs: 1; --ar-fs: 1.25; --css-v: 7; }
+:root { --fs: 1; --ar-fs: 1.25; --css-v: 8; }
 /* Ukuran huruf: seluruh aplikasi memakai satuan rem (Tailwind), jadi cukup skala ukuran dasar halaman */
 html { font-size: calc(16px * var(--fs, 1)); }
 .exam-text { font-size: .875rem; }
@@ -153,3 +153,8 @@ html.dark .mini-day { color: #cbd5e1; } html.dark .mini-day:hover { background: 
 html.dark .sched-card { background: linear-gradient(90deg, #292524, #3f3a1c); border-left-color: #facc15; }
 html.dark .remind, html.dark #sidebar .bg-slate-50 { background: #273449 !important; }
 @media print { #sidebar, #topbar, #rightPanel, #sidebarBackdrop { display: none !important; } #appShell { display: block; } }
+
+/* ===== v8: perbaikan dari tinjauan tangkapan layar ===== */
+#appShell:not(.authed) #rightPanel { display: none !important; }          /* panel kanan jangan muncul di halaman login */
+.icon-btn.font-arabic { font-size: 1.1rem; line-height: 1; color: #334155; }
+html.dark .icon-btn.font-arabic { color: #e2e8f0; }
