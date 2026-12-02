@@ -10,7 +10,8 @@ export const on = (evt, fn) => (subs[evt] ??= []).push(fn);
 const emit = (evt) => (subs[evt] || []).forEach((fn) => { try { fn(); } catch (e) { console.error(evt, e); } });
 
 export const assignedSubjects = () => (me?.teacherAssignments || []).map((a) => a.subject);
-export const myPackages = () => packages.filter((p) => !p.createdBy || p.createdBy === me.uid || p.createdBy === 'guru' || assignedSubjects().includes(p.subject));
+// all=true menyertakan paket yang diarsipkan (disembunyikan dari daftar & dari pilihan jadwal)
+export const myPackages = (all = false) => packages.filter((p) => (!p.createdBy || p.createdBy === me.uid || p.createdBy === 'guru' || assignedSubjects().includes(p.subject)) && (all || !p.archived));
 export const schedOf = (id) => schedules.find((s) => s.id === id);
 
 let started = null;
