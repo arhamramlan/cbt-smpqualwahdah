@@ -20,41 +20,87 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <script>try{var p=JSON.parse(localStorage.getItem('cbt_prefs')||'{}');if(p.dark)document.documentElement.classList.add('dark')}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col text-sm">
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen text-sm">
 
-  <!-- HEADER UTAMA -->
-<header class="bg-blue-900 text-white px-4 py-3.5 md:px-6 md:py-5 shadow-md flex flex-wrap items-center justify-between gap-x-3 gap-y-2 relative">
-  <div class="flex items-center gap-2.5 min-w-0 flex-1 md:flex-none">
-    <i class="fa-solid fa-graduation-cap text-3xl md:text-4xl text-amber-400 shrink-0"></i>
-    <div class="min-w-0">
-      <h1 id="headerSchoolName" class="font-bold text-lg md:text-2xl leading-tight truncate">SMP Qur'an Al Wahdah</h1>
-      <p id="headerSubTitle" class="text-[11px] md:text-sm text-blue-200 leading-tight truncate">Sistem CBT - Tahun Ajaran 2026/2027 (Ganjil)</p>
-    </div>
-  </div>
+  <!-- KERANGKA APLIKASI: menu samping kiri · konten tengah · panel kanan -->
+  <div id="appShell" class="min-h-screen flex">
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-20" onclick="toggleSidebar(false)"></div>
 
-  <button id="btnHeaderMenu" onclick="toggleMenu('headerMenu', this)" aria-label="Menu" class="md:hidden shrink-0 bg-blue-800 hover:bg-blue-700 w-10 h-10 rounded-lg print:hidden"><i class="fa-solid fa-bars"></i></button>
+    <aside id="sidebar" class="print:hidden">
+      <div class="flex items-center gap-2.5 px-1">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-amber-300 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="min-w-0"><h2 id="sideSchoolName" class="font-extrabold text-sm leading-tight">SMP Qur'an Al Wahdah</h2><p class="text-[10px] text-slate-400 tracking-wider uppercase">Sistem CBT</p></div>
+      </div>
+      <nav class="flex-1 space-y-1">
+        <p class="side-label">Menu</p>
+        <div id="menuAdmin" class="hidden space-y-1">
+          <button onclick="switchAdminTab('adminTabUsers')" id="btnAdminUsers" class="admin-tab-btn active-tab"><i class="fa-solid fa-users mr-1.5"></i>Kelola Pengguna</button>
+          <button onclick="switchAdminTab('adminTabClasses')" id="btnAdminClasses" class="admin-tab-btn"><i class="fa-solid fa-school mr-1.5"></i>Master Kelas</button>
+          <button onclick="switchAdminTab('adminTabSubjects')" id="btnAdminSubjects" class="admin-tab-btn"><i class="fa-solid fa-book mr-1.5"></i>Master Mapel</button>
+          <button onclick="switchAdminTab('adminTabAssign')" id="btnAdminAssign" class="admin-tab-btn"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Penugasan Guru</button>
+          <button onclick="switchAdminTab('adminTabCards')" id="btnAdminCards" class="admin-tab-btn"><i class="fa-solid fa-id-card mr-1.5"></i>Cetak Kartu Akses</button>
+          <button onclick="switchAdminTab('adminTabResults')" id="btnAdminResults" class="admin-tab-btn"><i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Hasil Ujian</button>
+          <button onclick="switchAdminTab('adminTabLogs')" id="btnAdminLogs" class="admin-tab-btn"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Log Aktivitas</button>
+          <button onclick="switchAdminTab('adminTabSettings')" id="btnAdminSettings" class="admin-tab-btn"><i class="fa-solid fa-sliders mr-1.5"></i>Pengaturan Sistem</button>
+          <button onclick="openCalendar()" class="side-btn"><i class="fa-solid fa-calendar-days"></i>Kalender Ujian</button>
+        </div>
+        <div id="menuTeacher" class="hidden space-y-1">
+          <button onclick="switchTeacherTab('tabSummary')" id="btnTabSummary" class="teacher-tab-btn active-tab"><i class="fa-solid fa-chart-pie mr-1.5"></i>Ringkasan</button>
+          <button onclick="switchTeacherTab('tabBank')" id="btnTabBank" class="teacher-tab-btn"><i class="fa-solid fa-folder-open mr-1.5"></i>Bank Soal & Paket</button>
+          <button onclick="switchTeacherTab('tabSchedule')" id="btnTabSchedule" class="teacher-tab-btn"><i class="fa-solid fa-calendar-days mr-1.5"></i>Jadwal Ujian Lengkap</button>
+          <button onclick="switchTeacherTab('tabMonitoring')" id="btnTabMonitoring" class="teacher-tab-btn"><i class="fa-solid fa-desktop mr-1.5"></i>Monitoring Real-Time</button>
+          <button onclick="switchTeacherTab('tabGrading')" id="btnTabGrading" class="teacher-tab-btn"><i class="fa-solid fa-pen-nib mr-1.5"></i>Koreksi Uraian</button>
+          <button onclick="switchTeacherTab('tabReports')" id="btnTabReports" class="teacher-tab-btn"><i class="fa-solid fa-file-invoice mr-1.5"></i>Laporan & Analytics</button>
+          <button onclick="openCalendar()" class="side-btn"><i class="fa-solid fa-calendar-days"></i>Kalender Ujian</button>
+        </div>
+        <div id="menuStudent" class="hidden space-y-1">
+          <button onclick="studentGo('list', this)" class="side-btn active-tab"><i class="fa-solid fa-table-columns"></i>Dashboard Ujian</button>
+          <button onclick="openCalendar()" class="side-btn"><i class="fa-solid fa-calendar-days"></i>Kalender Ujian</button>
+          <button onclick="studentGo('rules', this)" class="side-btn"><i class="fa-solid fa-triangle-exclamation"></i>Tata Tertib</button>
+          <button onclick="studentGo('token', this)" class="side-btn"><i class="fa-solid fa-key"></i>Token Manual</button>
+        </div>
+      </nav>
+      <div class="xl:hidden flex items-center gap-2.5 bg-slate-50 rounded-2xl p-2.5">
+        <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 font-extrabold flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-user"></i></div>
+        <div class="min-w-0 flex-1"><p id="sideUserName" class="font-bold text-xs truncate"></p><p id="sideUserRole" class="text-[10px] text-slate-400"></p></div>
+      </div>
+      <div class="side-prefs md:hidden"><button onclick="CBTPrefs.bumpFont(-1)">A−</button><button onclick="CBTPrefs.bumpFont(1)">A+</button><button onclick="CBTPrefs.bumpArabic(-1)" class="font-arabic">ع−</button><button onclick="CBTPrefs.bumpArabic(1)" class="font-arabic">ع+</button></div>
+      <div class="help-card">
+        <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 flex items-center justify-center mx-auto"><i class="fa-solid fa-headset"></i></div>
+        <p class="font-bold text-sm mt-2">Butuh bantuan?</p><p class="text-[11px] text-slate-300">Hubungi pengawas atau admin sekolah.</p>
+        <button onclick="handleLogout()" class="mt-3 w-full bg-white text-slate-900 font-bold text-xs rounded-lg py-2"><i class="fa-solid fa-right-from-bracket mr-1"></i>Keluar</button>
+      </div>
+    </aside>
 
-  <div id="headerMenu" class="collapse-m basis-full md:basis-auto flex-col md:flex-row md:items-center gap-2 md:gap-3 bg-blue-800/60 md:bg-transparent rounded-xl p-2.5 md:p-0">
-    <div id="prefsBar" class="flex items-center justify-between md:justify-start gap-1 text-xs print:hidden">
-      <button title="Perkecil huruf" onclick="CBTPrefs.bumpFont(-1)" class="bg-blue-800 hover:bg-blue-700 px-3 md:px-2 py-1.5 rounded font-bold">A−</button>
-      <button title="Perbesar huruf" onclick="CBTPrefs.bumpFont(1)" class="bg-blue-800 hover:bg-blue-700 px-3 md:px-2 py-1.5 rounded font-bold">A+</button>
-      <button title="Perkecil teks Arab" onclick="CBTPrefs.bumpArabic(-1)" class="bg-blue-800 hover:bg-blue-700 px-3 md:px-2 py-1.5 rounded font-arabic">ع−</button>
-      <button title="Perbesar teks Arab" onclick="CBTPrefs.bumpArabic(1)" class="bg-blue-800 hover:bg-blue-700 px-3 md:px-2 py-1.5 rounded font-arabic">ع+</button>
-      <button title="Mode gelap / terang" data-pref-dark onclick="CBTPrefs.toggleDark()" class="bg-blue-800 hover:bg-blue-700 px-3 md:px-2 py-1.5 rounded"><i class="fa-solid fa-moon"></i></button>
-    </div>
-    <div id="navUserArea" class="flex flex-wrap items-center gap-2 hidden">
-      <span id="navUserInfo" class="text-xs bg-blue-800 px-3 py-1.5 rounded-full font-bold text-amber-300 truncate max-w-full flex-1 md:flex-none"></span>
-      <button id="btnCalendarHeader" onclick="openCalendar()" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-calendar-days"></i> Kalender</button>
-      <button id="btnProfileHeader" onclick="openProfileModal()" class="bg-blue-700 hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-lock"></i> Password</button>
-      <button id="btnLogoutHeader" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
-    </div>
-  </div>
-</header>
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header id="topbar" class="print:hidden">
+        <button id="btnSidebar" onclick="toggleSidebar()" aria-label="Menu" class="lg:hidden shrink-0 w-10 h-10 rounded-xl bg-slate-900 text-white"><i class="fa-solid fa-bars"></i></button>
+        <div id="topBrand" class="flex items-center gap-2.5 min-w-0">
+          <i class="fa-solid fa-graduation-cap text-3xl text-amber-500 shrink-0"></i>
+          <div class="min-w-0"><h1 id="headerSchoolName" class="font-extrabold text-lg md:text-2xl leading-tight truncate">SMP Qur'an Al Wahdah</h1><p id="headerSubTitle" class="text-[11px] md:text-sm text-slate-500 leading-tight truncate">Sistem CBT - Tahun Ajaran 2026/2027 (Ganjil)</p></div>
+        </div>
+        <div id="topGreeting" class="min-w-0"><h2 id="topHello" class="font-extrabold text-lg md:text-2xl truncate"></h2><p id="topSub" class="text-xs text-slate-500 truncate"></p></div>
+        <div class="ml-auto flex items-center gap-1.5 md:gap-2 shrink-0">
+          <div id="prefsBar" class="hidden md:flex items-center gap-1 text-xs">
+            <button title="Perkecil huruf" onclick="CBTPrefs.bumpFont(-1)" class="icon-btn font-bold">A−</button>
+            <button title="Perbesar huruf" onclick="CBTPrefs.bumpFont(1)" class="icon-btn font-bold">A+</button>
+            <button title="Perkecil teks Arab" onclick="CBTPrefs.bumpArabic(-1)" class="icon-btn font-arabic">ع−</button>
+            <button title="Perbesar teks Arab" onclick="CBTPrefs.bumpArabic(1)" class="icon-btn font-arabic">ع+</button>
+          </div>
+          <button title="Mode gelap / terang" data-pref-dark onclick="CBTPrefs.toggleDark()" class="icon-btn"><i class="fa-solid fa-moon"></i></button>
+          <div id="navUserArea" class="flex items-center gap-1.5 md:gap-2 hidden">
+            <span id="navUserInfo" class="hidden lg:inline-block text-xs bg-amber-100 text-amber-900 px-3 py-1.5 rounded-full font-bold truncate max-w-[12rem]"></span>
+            <button id="btnCalendarHeader" title="Kalender ujian" onclick="openCalendar()" class="icon-btn"><i class="fa-solid fa-calendar-days"></i></button>
+            <button id="btnProfileHeader" title="Ganti password" onclick="openProfileModal()" class="icon-btn"><i class="fa-solid fa-lock"></i></button>
+            <button id="btnLogoutHeader" title="Keluar" class="icon-btn danger"><i class="fa-solid fa-right-from-bracket"></i></button>
+          </div>
+        </div>
+      </header>
 
-  <!-- MAIN CONTAINER -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 print:p-0">
+      <div class="flex-1 flex flex-col xl:flex-row gap-5 p-3 md:p-6 w-full">
+  <main class="flex-1 min-w-0 print:p-0">
 
     <!-- VIEW LOGIN -->
     <div id="viewLogin" class="min-h-[80vh] flex items-center justify-center p-4">
@@ -85,18 +131,7 @@
     </div>
     <!-- VIEW 2: DASHBOARD ADMIN -->
     <section id="viewAdmin" class="hidden space-y-5">
-      <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm overflow-x-auto print:hidden">
-        <div class="flex space-x-2 min-w-max">
-          <button onclick="switchAdminTab('adminTabUsers')" id="btnAdminUsers" class="admin-tab-btn active-tab"><i class="fa-solid fa-users mr-1.5"></i>Kelola Pengguna</button>
-          <button onclick="switchAdminTab('adminTabClasses')" id="btnAdminClasses" class="admin-tab-btn"><i class="fa-solid fa-school mr-1.5"></i>Master Kelas</button>
-          <button onclick="switchAdminTab('adminTabSubjects')" id="btnAdminSubjects" class="admin-tab-btn"><i class="fa-solid fa-book mr-1.5"></i>Master Mapel</button>
-          <button onclick="switchAdminTab('adminTabAssign')" id="btnAdminAssign" class="admin-tab-btn"><i class="fa-solid fa-chalkboard-user mr-1.5"></i>Penugasan Guru</button>
-          <button onclick="switchAdminTab('adminTabCards')" id="btnAdminCards" class="admin-tab-btn"><i class="fa-solid fa-id-card mr-1.5"></i>Cetak Kartu Akses</button>
-          <button onclick="switchAdminTab('adminTabResults')" id="btnAdminResults" class="admin-tab-btn"><i class="fa-solid fa-square-poll-vertical mr-1.5"></i>Hasil Ujian</button>
-          <button onclick="switchAdminTab('adminTabLogs')" id="btnAdminLogs" class="admin-tab-btn"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Log Aktivitas</button>
-          <button onclick="switchAdminTab('adminTabSettings')" id="btnAdminSettings" class="admin-tab-btn"><i class="fa-solid fa-sliders mr-1.5"></i>Pengaturan Sistem</button>
-        </div>
-      </div>
+      
 
       <!-- TAB PENGGUNA -->
       <div id="adminTabUsers" class="admin-tab-content space-y-5">
@@ -446,16 +481,7 @@
 
     <!-- VIEW 3: DASHBOARD GURU -->
     <section id="viewTeacher" class="hidden space-y-5">
-      <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-        <div class="flex space-x-2 min-w-max">
-          <button onclick="switchTeacherTab('tabSummary')" id="btnTabSummary" class="teacher-tab-btn active-tab"><i class="fa-solid fa-chart-pie mr-1.5"></i>Ringkasan</button>
-          <button onclick="switchTeacherTab('tabBank')" id="btnTabBank" class="teacher-tab-btn"><i class="fa-solid fa-folder-open mr-1.5"></i>Bank Soal & Paket</button>
-          <button onclick="switchTeacherTab('tabSchedule')" id="btnTabSchedule" class="teacher-tab-btn"><i class="fa-solid fa-calendar-days mr-1.5"></i>Jadwal Ujian Lengkap</button>
-          <button onclick="switchTeacherTab('tabMonitoring')" id="btnTabMonitoring" class="teacher-tab-btn"><i class="fa-solid fa-desktop mr-1.5"></i>Monitoring Real-Time</button>
-          <button onclick="switchTeacherTab('tabGrading')" id="btnTabGrading" class="teacher-tab-btn"><i class="fa-solid fa-pen-nib mr-1.5"></i>Koreksi Uraian</button>
-          <button onclick="switchTeacherTab('tabReports')" id="btnTabReports" class="teacher-tab-btn"><i class="fa-solid fa-file-invoice mr-1.5"></i>Laporan & Analytics</button>
-        </div>
-      </div>
+      
 
       <!-- RINGKASAN -->
       <div id="tabSummary" class="teacher-tab-content space-y-5">
@@ -604,7 +630,7 @@
           <div id="studentExamList" class="space-y-2"><p class="text-xs text-slate-400">Memuat daftar ujian…</p></div>
           <label class="flex items-center gap-2 text-xs text-slate-600 pt-1 border-t"><input type="checkbox" id="studentAgree">Saya sudah membaca tata tertib ujian</label>
         </div>
-        <details class="card p-4 md:p-5 text-xs" open>
+        <details id="studentRulesBox" class="card p-4 md:p-5 text-xs" open>
           <summary class="font-bold text-sm text-slate-800 cursor-pointer"><i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1.5"></i>Tata Tertib Ujian — Baca Sebelum Mulai</summary>
           <div class="space-y-2 pt-2">
             <p class="font-semibold text-slate-700">Hal yang dihitung PELANGGARAN (ujian bisa terkunci otomatis):</p>
@@ -622,7 +648,7 @@
             </ul>
           </div>
         </details>
-        <details class="card p-4 md:p-5">
+        <details id="studentTokenBox" class="card p-4 md:p-5">
           <summary class="font-bold text-xs text-slate-700 cursor-pointer"><i class="fa-solid fa-key text-blue-600 mr-1.5"></i>Ujian tidak ada di daftar? Masukkan token manual</summary>
           <div class="pt-3 space-y-3 text-center">
             <input type="text" id="studentTokenInput" maxlength="8" placeholder="TOKEN" onkeydown="if(event.key==='Enter')validateStudentToken()" class="inp text-center tracking-widest text-lg font-mono font-bold uppercase py-2">
@@ -632,6 +658,24 @@
       </div>
     </section>
   </main>
+
+        <aside id="rightPanel" class="hidden xl:block xl:w-80 shrink-0 space-y-4 print:hidden">
+          <div class="card text-center space-y-1">
+            <div class="flex justify-between items-center text-xs"><b class="text-slate-700">Profil</b><button onclick="openProfileModal()" title="Ganti password" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-pen"></i></button></div>
+            <div id="rpAvatar" class="w-20 h-20 rounded-full mx-auto bg-gradient-to-br from-amber-300 to-amber-500 text-slate-900 text-2xl font-extrabold flex items-center justify-center shadow"></div>
+            <h3 id="rpName" class="font-extrabold text-sm pt-1"></h3><p id="rpRole" class="text-xs text-slate-500"></p><p id="rpMeta" class="text-[11px] text-slate-400"></p>
+          </div>
+          <div class="card space-y-2">
+            <div class="flex justify-between items-center"><button onclick="miniCalMove(-1)" class="icon-btn !w-7 !h-7">‹</button><b id="miniCalTitle" class="text-xs"></b><button onclick="miniCalMove(1)" class="icon-btn !w-7 !h-7">›</button></div>
+            <div class="grid grid-cols-7 text-center text-[9px] font-bold text-slate-400 uppercase"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+            <div id="miniCal" class="grid grid-cols-7 gap-y-1 text-center"></div>
+          </div>
+          <div class="card space-y-2"><div class="flex justify-between items-center"><b class="text-sm">Jadwal</b><a href="#" onclick="openCalendar();return false" class="text-[11px] text-slate-500 hover:text-slate-800">Lihat semua</a></div><div id="rpSchedule" class="space-y-2.5"></div></div>
+          <div class="card space-y-2"><b class="text-sm">Pengingat</b><div id="rpReminders" class="space-y-2"></div></div>
+        </aside>
+      </div>
+    </div>
+  </div>
 
   <!-- RUANG UJIAN (layar penuh) -->
   <div id="viewExam" class="hidden">
@@ -822,7 +866,7 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
-  <script type="module" src="ui-prefs.js?v=6"></script>
+  <script type="module" src="ui-prefs.js?v=7"></script>
   <script type="module" src="firebase-config.js"></script>
   <script type="module" src="app-core-firebase.js"></script>
   <script type="module" src="app-exam-firebase.js"></script>
