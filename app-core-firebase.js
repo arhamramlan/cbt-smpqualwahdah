@@ -121,7 +121,7 @@ window.handleLogin = async function (e) {
   if (btn) btn.disabled = true;
 
   try {
-    // 1) Akun di Firestore (siswa & guru) — satu query saja
+    // 1) Akun di Firestore (murid & guru) — satu query saja
     try {
       const snap = await getDocs(query(collection(db, 'users'), where('username', '==', u.toLowerCase())));
       const d = snap.docs[0];
@@ -158,32 +158,71 @@ window.handleLogout = async function () {
   location.reload();
 };
 
-// Ganti password sendiri
+// ---------- Profil saya: foto, username, password ----------
+const initialsOf = (n) => { const w = String(n || '?').trim().split(/\s+/); return ((w[0]?.[0] || '?') + (w[1]?.[0] || '')).toUpperCase(); };
+let profilePhoto;                                                 // undefined = tidak diubah · '' = hapus · 'data:…' = foto baru
+function drawProfilePhoto(src) {
+  $('profilePhotoPreview').innerHTML = src ? `<img src="${src}" alt="" class="w-full h-full object-cover">` : `<span class="text-3xl font-extrabold">${esc(initialsOf(session?.name))}</span>`;
+  $('btnRemovePhoto').classList.toggle('hidden', !src);
+}
+// potong persegi dari tengah & kecilkan (192px) agar foto kecil (±10 KB) dan muat di dokumen pengguna
+function squarePhoto(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => {
+      const side = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 192;
+      cv.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 192, 192); resolve(cv.toDataURL('image/jpeg', 0.82));
+    }; img.onerror = () => reject(new Error('File bukan gambar yang valid')); img.src = r.result; };
+    r.onerror = () => reject(new Error('Gagal membaca file')); r.readAsDataURL(file);
+  });
+}
 window.openProfileModal = (force) => {
+  if (!session) return;
   $('profileNotice')?.classList.toggle('hidden', !force);
-  $('modalProfile')?.classList.remove('hidden');
+  $('profileUsername').value = session.username || ''; $('profileUsername').disabled = !!auth.currentUser;
+  $('profileUsernameHint').innerText = auth.currentUser ? 'Username akun admin utama tidak dapat diubah.' : 'Huruf kecil, angka, titik, strip, garis bawah (min. 3 karakter). Dipakai untuk masuk.';
+  $('profileNewPass').value = ''; $('profilePhotoFile').value = ''; profilePhoto = undefined; drawProfilePhoto(session.photo || '');
+  $('modalProfile').classList.remove('hidden');
 };
 window.closeProfileModal = () => $('modalProfile')?.classList.add('hidden');
+window.handleProfilePhoto = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { profilePhoto = await squarePhoto(f); drawProfilePhoto(profilePhoto); } catch (err) { alert(err.message); }
+};
+window.removeProfilePhoto = () => { profilePhoto = ''; $('profilePhotoFile').value = ''; drawProfilePhoto(''); };
 window.handleSaveProfile = async function (e) {
   e.preventDefault();
-  const np = $('profileNewPass').value.trim();
-  if (np.length < 6) return alert('Password minimal 6 karakter!');
-  if (auth.currentUser) return alert('Akun ini memakai Firebase Authentication. Ubah password-nya lewat Firebase Console.');
+  const uname = $('profileUsername').value.trim().toLowerCase(), np = $('profileNewPass').value.trim(), up = {};
+  if (!auth.currentUser && uname && uname !== session.username) {
+    if (!/^[a-z0-9._-]{3,}$/.test(uname)) return alert('Username minimal 3 karakter: huruf kecil, angka, titik, strip, atau garis bawah (tanpa spasi).');
+    const dup = await getDocs(query(collection(db, 'users'), where('username', '==', uname)));
+    if (dup.docs.some((d) => d.id !== session.uid)) return alert(`Username "${uname}" sudah dipakai pengguna lain. Pilih yang lain.`);
+    up.username = uname;
+  }
+  if (np) {
+    if (auth.currentUser) return alert('Akun ini memakai Firebase Authentication. Ubah password-nya lewat Firebase Console.');
+    if (np.length < 6) return alert('Password minimal 6 karakter!');
+    up.password = np; up.mustChangePassword = false;
+  }
+  if (profilePhoto !== undefined) up.photo = profilePhoto;
+  if (!Object.keys(up).length) return window.closeProfileModal();
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
   try {
-    await updateDoc(doc(db, 'users', session.uid), { password: np, mustChangePassword: false, updatedAt: Date.now() });
-    session.mustChangePassword = false; setSession(session);
-    $('profileNewPass').value = '';
-    window.closeProfileModal();
-    alert('Password berhasil diubah.');
-    logActivity('Mengganti password sendiri.');
-  } catch (err) { alert('Gagal mengubah password: ' + err.message); }
+    await setDoc(doc(db, 'users', session.uid), { ...up, updatedAt: Date.now() }, { merge: true });
+    const { password, ...safe } = up; setSession({ ...session, ...safe });
+    $('navUserInfo').innerText = `${session.name} (${session.role === 'siswa' ? 'MURID' : session.role.toUpperCase()})`;
+    window.applyShell?.(session); window.closeProfileModal();
+    alert('Profil berhasil diperbarui.' + (up.username ? `\nUsername login baru: ${up.username}` : '') + (up.password ? '\nPassword telah diganti.' : ''));
+    logActivity(`Memperbarui profil sendiri${up.username ? ' (username)' : ''}${up.photo !== undefined ? ' (foto)' : ''}${up.password ? ' (password)' : ''}.`);
+  } catch (err) { alert('Gagal menyimpan profil: ' + err.message); }
+  finally { btn.disabled = false; }
 };
 
 // ------------------------------------------------------------------
 // NAVIGASI TAB ADMIN
 // ------------------------------------------------------------------
 const ADMIN_TABS = { adminTabUsers: 'btnAdminUsers', adminTabClasses: 'btnAdminClasses', adminTabSubjects: 'btnAdminSubjects',
-  adminTabAssign: 'btnAdminAssign', adminTabCards: 'btnAdminCards', adminTabResults: 'btnAdminResults', adminTabLogs: 'btnAdminLogs', adminTabSettings: 'btnAdminSettings' };
+  adminTabAssign: 'btnAdminAssign', adminTabCards: 'btnAdminCards', adminTabResults: 'btnAdminResults', adminTabHelp: 'btnAdminHelp', adminTabLogs: 'btnAdminLogs', adminTabSettings: 'btnAdminSettings' };
 window.switchAdminTab = function (tabId) {
   document.querySelectorAll('.admin-tab-content').forEach((el) => el.classList.add('hidden'));
   document.querySelectorAll('.admin-tab-btn').forEach((el) => el.classList.remove('active-tab'));
@@ -192,6 +231,7 @@ window.switchAdminTab = function (tabId) {
   if (tabId === 'adminTabAssign') window.populateAssignTab();
   if (tabId === 'adminTabCards') window.renderExamCards();
   if (tabId === 'adminTabResults') window.initAdminResults?.();
+  if (tabId === 'adminTabHelp') window.initAdminHelp?.();
   if (tabId === 'adminTabLogs') window.loadLogs();
   if (tabId === 'adminTabSettings') loadSettingsForm();
 };
@@ -254,12 +294,12 @@ function renderUserTable() {
   $('userTableBody').innerHTML = tmpl(pageList.map((u, i) => {
     const isAdmin = u.username === 'admin', on = u.active !== false, pid = `userPass_${i}`;
     return `<tr class="border-b text-xs">
-      <td class="p-2.5"><strong class="text-slate-800 block">${esc(u.name || u.username)}</strong>
+      <td class="p-2.5"><strong class="text-slate-800 flex items-center gap-1.5"><span class="avatar-sm">${u.photo ? `<img src="${u.photo}" alt="">` : esc(initialsOf(u.name || u.username))}</span>${esc(u.name || u.username)}</strong>
         <span class="text-[10px] text-slate-500">Username: <code class="font-bold text-blue-900">${esc(u.username)}</code>${u.nisn ? ` | NISN: ${esc(u.nisn)}` : ''}</span>
         <div class="flex items-center gap-1 mt-1"><span class="text-[10px] text-slate-400">Pass:</span>
           <input type="password" id="${pid}" value="${esc(u.password || '******')}" readonly class="bg-slate-100 border px-1 py-0.5 rounded text-[10px] w-20 font-mono outline-none">
           <button onclick="togglePasswordVisibility('${pid}')" class="text-slate-500 hover:text-blue-800 text-[11px] px-1"><i class="fa-solid fa-eye"></i></button></div></td>
-      <td class="p-2.5"><span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase text-[10px]">${esc(u.role)}</span>
+      <td class="p-2.5"><span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase text-[10px]">${esc(u.role === 'siswa' ? 'murid' : u.role)}</span>
         ${u.class ? `<span class="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] ml-1 font-semibold">${esc(u.class)}</span>` : ''}</td>
       <td class="p-2.5"><button onclick="toggleUserActive('${u.id}')" ${isAdmin ? 'disabled' : ''} class="px-2 py-0.5 rounded text-[10px] font-bold ${on ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${on ? '● Aktif' : '○ Nonaktif'}</button></td>
       <td class="p-2.5 text-center space-x-1">${isAdmin ? '<span class="text-[10px] text-slate-400 italic">Terproteksi</span>' : `
@@ -302,7 +342,7 @@ window.handleSaveUser = async function (e) {
 
   if (!name || !username) return alert('Nama Lengkap dan Username wajib diisi!');
   if (!/^[a-z0-9._-]+$/.test(username)) return alert('Username hanya boleh huruf kecil, angka, titik, strip, dan garis bawah (tanpa spasi).');
-  if (role === 'siswa' && !nisn) return alert('NISN wajib diisi untuk siswa!');
+  if (role === 'siswa' && !nisn) return alert('NISN wajib diisi untuk murid!');
   if (pass && pass.length < 4) return alert('Password minimal 4 karakter!');
 
   try {
@@ -370,7 +410,7 @@ function downloadSheet(rows, sheet, filename, cols) {
 }
 
 window.downloadUserTemplate = () => downloadSheet([
-  { 'Nama Lengkap': 'Ahmad Abdullah', Username: 'ahmad01', Role: 'siswa', NISN: '0012345678', Kelas: 'VII-A', Password: '' },
+  { 'Nama Lengkap': 'Ahmad Abdullah', Username: 'ahmad01', Role: 'murid', NISN: '0012345678', Kelas: 'VII-A', Password: '' },
   { 'Nama Lengkap': 'Arham Ramlan', Username: 'arham', Role: 'guru', NISN: '', Kelas: '', Password: 'guru123' }
 ], 'Template Pengguna', 'Template_Import_Pengguna_CBT.xlsx', [30, 18, 12, 15, 10, 15]);
 
@@ -382,7 +422,7 @@ window.handleImportUsersExcel = function (e) {
     rows.forEach((r, i) => {
       const name = String(r['Nama Lengkap'] || '').trim();
       const username = String(r.Username || '').trim().toLowerCase();
-      let role = String(r.Role || 'siswa').trim().toLowerCase();
+      let role = String(r.Role || 'murid').trim().toLowerCase(); if (role === 'murid') role = 'siswa';      // di tampilan "murid", di database kode peran tetap "siswa"
       const nisn = String(r.NISN || '').trim();
       const cls = String(r.Kelas || '').trim().toUpperCase();
       if (!name || !username) return errors.push(`Baris ${i + 2}: nama/username kosong`);
@@ -406,7 +446,7 @@ function renderClassTable() {
   const count = {}; users.forEach((u) => { if (u.role === 'siswa') count[u.class] = (count[u.class] || 0) + 1; });
   tb.innerHTML = tmpl(classes.map((c) => `<tr class="border-b text-xs">
     <td class="p-2.5 font-bold text-blue-900">${esc(c.code)}</td><td class="p-2.5">Tingkat ${esc(c.level)}</td><td class="p-2.5">${esc(c.homeroom || '-')}</td>
-    <td class="p-2.5 font-bold text-slate-700">${count[c.code] || 0} Siswa</td>
+    <td class="p-2.5 font-bold text-slate-700">${count[c.code] || 0} Murid</td>
     <td class="p-2.5 text-center space-x-1"><button onclick="editClass('${esc(c.code)}')" class="btn btn-sm btn-amber">Edit</button>
       <button onclick="deleteClass('${esc(c.code)}')" class="btn btn-sm btn-red">Hapus</button></td></tr>`), 5, 'Belum ada kelas.');
 }
@@ -428,7 +468,7 @@ window.handleSaveClass = async function (e) {
 };
 window.deleteClass = async function (code) {
   const n = users.filter((u) => u.role === 'siswa' && u.class === code).length;
-  if (n) return alert(`Gagal Menghapus: Kelas ${code} masih memiliki ${n} siswa terdaftar!`);
+  if (n) return alert(`Gagal Menghapus: Kelas ${code} masih memiliki ${n} murid terdaftar!`);
   if (confirm(`Hapus kelas ${code}?`)) { await deleteDoc(doc(db, 'classes', code)); logActivity(`Menghapus Master Kelas: ${code}`); }
 };
 
@@ -510,11 +550,11 @@ window.removeTeacherAssignment = async function (tid, idx) {
   await updateDoc(doc(db, 'users', tid), { teacherAssignments: list });
 };
 
-// ---------- Kartu akses (siswa & guru). QR dibuat lokal, password tidak dikirim ke layanan luar ----------
+// ---------- Kartu akses (murid & guru). QR dibuat lokal, password tidak dikirim ke layanan luar ----------
 window.renderExamCards = function () {
   const grid = $('examCardsGrid'); if (!grid) return;
   const role = $('cardRoleFilter')?.value || 'siswa', teacher = role === 'guru';
-  $('cardClassFilter')?.classList.toggle('hidden', teacher);            // filter kelas hanya untuk kartu siswa
+  $('cardClassFilter')?.classList.toggle('hidden', teacher);            // filter kelas hanya untuk kartu murid
   const cls = $('cardClassFilter')?.value || '';
   const list = users.filter((u) => u.role === role && (teacher || !cls || u.class === cls))
     .sort((a, b) => (teacher ? (a.name || a.username) : a.class + a.name).localeCompare(teacher ? (b.name || b.username) : b.class + b.name));
@@ -546,7 +586,7 @@ window.renderExamCards = function () {
 // ---------- Unduh kartu: satu per satu (PNG) atau massal (PDF A4 / ZIP PNG). Diambil dari tampilan, jadi huruf Arab & QR ikut benar ----------
 let cardList = [];
 const slugf = (s) => String(s || '').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '');
-const cardName = (u) => `Kartu_${u.role === 'guru' ? 'Guru' : 'Siswa'}${u.role === 'guru' ? '' : '_' + (slugf(u.class) || 'Kelas')}_${slugf(u.name) || slugf(u.username)}`;
+const cardName = (u) => `Kartu_${u.role === 'guru' ? 'Guru' : 'Murid'}${u.role === 'guru' ? '' : '_' + (slugf(u.class) || 'Kelas')}_${slugf(u.name) || slugf(u.username)}`;
 const needLib = (ok, nama) => (ok ? true : (alert(`Pustaka ${nama} belum dimuat (periksa koneksi internet), lalu muat ulang halaman.`), false));
 const grab = (i) => html2canvas($(`card_${i}`), { scale: 2, backgroundColor: '#ffffff', useCORS: true, onclone: (d) => d.documentElement.classList.remove('dark') });   // selalu tema terang
 const toBlob = (cv, type = 'image/png', q) => new Promise((res) => cv.toBlob(res, type, q));
@@ -574,7 +614,7 @@ window.downloadCardsPDF = async () => {
     const shots = []; for (let k = 0; k < ids.length; k++) { tick(k + 1, ids.length); const cv = await grab(ids[k]); shots.push({ img: cv.toDataURL('image/jpeg', 0.92), r: cv.height / cv.width }); await new Promise((r) => setTimeout(r, 0)); }
     const pos = layoutCards(shots.map((s) => s.r)), pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
     pos.forEach((p, k) => { while (pdf.getNumberOfPages() <= p.page) pdf.addPage(); pdf.setPage(p.page + 1); pdf.addImage(shots[k].img, 'JPEG', p.x, p.y, p.w, p.h); });
-    const role = $('cardRoleFilter').value === 'guru' ? 'Guru' : `Siswa${$('cardClassFilter').value ? '_' + slugf($('cardClassFilter').value) : ''}`;
+    const role = $('cardRoleFilter').value === 'guru' ? 'Guru' : `Murid${$('cardClassFilter').value ? '_' + slugf($('cardClassFilter').value) : ''}`;
     pdf.save(`Kartu_${role}.pdf`);
   });
 };
@@ -588,7 +628,7 @@ window.downloadCardsZip = async () => {
       let name = cardName(cardList[ids[k]]); if (used.has(name)) name += `_${k + 1}`; used.add(name);
       zip.file(`${name}.png`, await toBlob(await grab(ids[k]))); await new Promise((r) => setTimeout(r, 0));
     }
-    saveBlob(await zip.generateAsync({ type: 'blob' }), `Kartu_${$('cardRoleFilter').value === 'guru' ? 'Guru' : 'Siswa'}.zip`);
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `Kartu_${$('cardRoleFilter').value === 'guru' ? 'Guru' : 'Murid'}.zip`);
   });
 };
 
