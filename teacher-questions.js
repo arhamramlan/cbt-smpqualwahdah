@@ -6,7 +6,7 @@ import { me, subjects, classes, packages, schedules, assignedSubjects, myPackage
 import { $, esc, empty, arCls, compressDataUrl, fileToDataUrl, download } from './util.js';
 
 const { listen, runChunks, log: logActivity } = window.CBT;
-let activePackageId = null, importBuf = null, rowsMode = 'OPT';   // rowsMode: isi #optRows saat ini ('OPT' = opsi huruf, 'JODOH' = pasangan)
+let showArchived = false, activePackageId = null, importBuf = null, rowsMode = 'OPT';   // rowsMode: isi #optRows saat ini ('OPT' = opsi huruf, 'JODOH' = pasangan)
 const curPkg = () => packages.find((p) => p.id === activePackageId);
 const pkgPassages = () => curPkg()?.passages || [];
 
@@ -22,15 +22,23 @@ on('me', () => startBank());
 // ------------------------------------------------------------------
 export function renderPackageGrid() {
   const grid = $('packageGrid'); if (!grid) return;
-  const list = myPackages();
-  grid.innerHTML = list.length ? list.map((p) => `<div class="bg-slate-50 border p-4 rounded-xl space-y-2 hover:shadow transition ${p.id === activePackageId ? 'ring-2 ring-blue-700' : ''}">
+  const list = myPackages(showArchived), nArch = myPackages(true).length - myPackages().length;
+  const btn = $('btnShowArchived'); if (btn) btn.innerText = showArchived ? 'Sembunyikan arsip' : `Tampilkan arsip${nArch ? ` (${nArch})` : ''}`;
+  grid.innerHTML = list.length ? list.map((p) => `<div class="bg-slate-50 border p-4 rounded-xl space-y-2 hover:shadow transition ${p.id === activePackageId ? 'ring-2 ring-blue-700' : ''} ${p.archived ? 'opacity-70' : ''}">
     <div class="flex justify-between items-start gap-2"><h4 class="font-bold text-slate-800 text-xs uppercase">${esc(p.title)}</h4>
-      <span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.status === 'Siap' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${esc(p.status)}</span></div>
+      <span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.archived ? 'bg-slate-200 text-slate-600' : p.status === 'Siap' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${p.archived ? 'Diarsipkan' : esc(p.status)}</span></div>
     <p class="text-[10px] text-slate-500">Mapel: ${esc((p.subject || '').toUpperCase())} | Target: ${esc(p.targetClass)} | Soal: ${p.questions?.length || 0}${p.passages?.length ? ` | Bacaan: ${p.passages.length}` : ''}</p>
-    <div class="flex gap-2 pt-2"><button onclick="openPackageDetailFire('${p.id}')" class="btn btn-blue flex-1">Buka Soal</button>
-      <button onclick="deletePackageFire('${p.id}')" class="btn btn-red">Hapus</button></div></div>`).join('')
-    : '<p class="text-xs text-slate-400 col-span-3 p-4 bg-slate-50 rounded-xl">Belum ada paket soal. Klik "Buat Paket Baru".</p>';
+    <div class="flex gap-1.5 pt-2"><button onclick="openPackageDetailFire('${p.id}')" class="btn btn-blue flex-1">Buka Soal</button>
+      <button onclick="archivePackage('${p.id}', ${!p.archived})" class="btn btn-gray" title="${p.archived ? 'Pulihkan ke daftar' : 'Sembunyikan dari daftar (tidak menghapus)'}">${p.archived ? '<i class="fa-solid fa-box-open"></i>' : '<i class="fa-solid fa-box-archive"></i>'}</button>
+      <button onclick="deletePackageFire('${p.id}')" class="btn btn-red" title="Hapus permanen"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')
+    : `<p class="text-xs text-slate-400 col-span-3 p-4 bg-slate-50 rounded-xl">${showArchived ? 'Tidak ada paket.' : 'Belum ada paket soal. Klik "Buat Paket Baru"' + (nArch ? ' atau "Tampilkan arsip".' : '.')}</p>`;
 }
+window.togglePkgArchived = () => { showArchived = !showArchived; renderPackageGrid(); };
+window.archivePackage = async function (id, on) {
+  await updateDoc(doc(db, 'packages', id), { archived: on, archivedAt: on ? Date.now() : null });
+  if (on && activePackageId === id) { activePackageId = null; renderPackageDetail(); }
+  logActivity(`${on ? 'Mengarsipkan' : 'Memulihkan'} paket soal ${id}`);
+};
 
 window.openCreatePackageModal = function () {
   const mine = assignedSubjects();
@@ -53,11 +61,13 @@ window.handleSavePackage = async function (e) {
 };
 window.openPackageDetailFire = (id) => { activePackageId = id; renderPackageDetail(); renderPackageGrid(); $('packageDetailBox')?.scrollIntoView({ behavior: 'smooth' }); };
 window.deletePackageFire = async function (id) {
-  const used = await getDocs(query(collection(db, 'schedules'), where('packageId', '==', id)));
-  if (!used.empty) return alert('Gagal Menghapus: Paket soal ini dipakai dalam Jadwal Ujian!');
-  if (!confirm('Hapus paket soal ini secara permanen?')) return;
+  const p = packages.find((x) => x.id === id), used = await getDocs(query(collection(db, 'schedules'), where('packageId', '==', id)));
+  const msg = used.empty ? `Hapus paket "${p?.title}" secara permanen?`
+    : `Paket "${p?.title}" pernah dipakai ${used.size} jadwal ujian.\n\n✔ Jadwal, jawaban, dan nilai murid TIDAK ikut terhapus — setiap jadwal menyimpan salinan soalnya sendiri.\n✖ Yang hilang: paket ini dari Bank Soal, dan "Penilaian Ulang" tidak bisa lagi memuat soal terbarunya.\n\nSaran: pilih tombol Arsipkan bila hanya ingin merapikan daftar.\n\nTetap hapus permanen?`;
+  if (!confirm(msg)) return;
   await deleteDoc(doc(db, 'packages', id));
-  if (activePackageId === id) activePackageId = null;
+  if (activePackageId === id) { activePackageId = null; renderPackageDetail(); }
+  logActivity(`Menghapus paket soal: ${p?.title}${used.size ? ` (pernah dipakai ${used.size} jadwal)` : ''}`);
 };
 
 const chips = (q) => [q.difficulty && `<span class="bg-violet-100 text-violet-800 px-1.5 rounded text-[10px] font-bold">${esc(q.difficulty)}</span>`,
