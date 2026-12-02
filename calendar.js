@@ -1,4 +1,4 @@
-// calendar.js — kalender jadwal ujian untuk semua pengguna (admin & guru melihat semua; siswa hanya ujian miliknya)
+// calendar.js — kalender jadwal ujian untuk semua pengguna (admin & guru melihat semua; murid hanya ujian miliknya)
 import { db, collection, query, where } from './firebase-config.js';
 import { $, esc, fmtStart } from './util.js';
 
@@ -11,7 +11,7 @@ function events() {
   const u = getSession(), map = new Map(), mine = u.role === 'siswa';
   [...cal.a, ...cal.b].forEach((s) => {
     if (s.active === false || !s.startAt) return;
-    if (mine && s.targetUids && !s.targetUids.includes(u.uid)) return;           // remedial/susulan hanya untuk siswa terpilih
+    if (mine && s.targetUids && !s.targetUids.includes(u.uid)) return;           // remedial/susulan hanya untuk murid terpilih
     map.set(s.id, s);
   });
   return [...map.values()].sort((a, b) => a.startAt - b.startAt);
