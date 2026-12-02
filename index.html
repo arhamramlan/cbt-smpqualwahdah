@@ -20,7 +20,7 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <script>try{var p=JSON.parse(localStorage.getItem('cbt_prefs')||'{}');if(p.dark)document.documentElement.classList.add('dark')}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen text-sm">
 
@@ -622,7 +622,9 @@
 
     <!-- VIEW 4: DASHBOARD SISWA -->
     <section id="viewStudent" class="hidden space-y-6">
-      <div class="bg-blue-900 text-white p-4 rounded-xl shadow"><h2 class="text-lg font-bold">Ruang Ujian Siswa</h2><p class="text-xs text-blue-200" id="studentWelcome">SMP Qur'an Al Wahdah</p></div>
+      <div class="max-w-2xl mx-auto w-full flex items-center gap-3 rounded-2xl p-4 text-white" style="background:#1e1b4b">
+        <div class="w-11 h-11 rounded-xl bg-amber-300 text-slate-900 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-pen-to-square"></i></div>
+        <div class="min-w-0"><h2 class="text-base font-bold">Ruang Ujian Siswa</h2><p class="text-xs text-indigo-200 truncate" id="studentWelcome">SMP Qur'an Al Wahdah</p></div></div>
       <div id="studentTokenCard" class="max-w-2xl mx-auto grid gap-4">
         <div id="studentMessages" class="hidden space-y-2"></div>
         <div class="card p-4 md:p-5 space-y-3">
@@ -866,7 +868,7 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
-  <script type="module" src="ui-prefs.js?v=7"></script>
+  <script type="module" src="ui-prefs.js?v=8"></script>
   <script type="module" src="firebase-config.js"></script>
   <script type="module" src="app-core-firebase.js"></script>
   <script type="module" src="app-exam-firebase.js"></script>
