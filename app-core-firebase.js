@@ -301,11 +301,11 @@ function renderUserTable() {
           <button onclick="togglePasswordVisibility('${pid}')" class="text-slate-500 hover:text-blue-800 text-[11px] px-1"><i class="fa-solid fa-eye"></i></button></div></td>
       <td class="p-2.5"><span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold uppercase text-[10px]">${esc(u.role === 'siswa' ? 'murid' : u.role)}</span>
         ${u.class ? `<span class="bg-slate-100 px-1.5 py-0.5 rounded text-[10px] ml-1 font-semibold">${esc(u.class)}</span>` : ''}</td>
-      <td class="p-2.5"><button onclick="toggleUserActive('${u.id}')" ${isAdmin ? 'disabled' : ''} class="px-2 py-0.5 rounded text-[10px] font-bold ${on ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${on ? '● Aktif' : '○ Nonaktif'}</button></td>
-      <td class="p-2.5 text-center space-x-1">${isAdmin ? '<span class="text-[10px] text-slate-400 italic">Terproteksi</span>' : `
-        <button onclick="editUserDoc('${u.id}')" class="btn btn-sm btn-amber">Edit</button>
-        <button onclick="resetPasswordUser('${u.id}')" class="btn btn-sm btn-blue">Reset Pass</button>
-        <button onclick="deleteUserDoc('${u.id}')" class="btn btn-sm btn-red">Hapus</button>`}</td></tr>`;
+      <td class="p-2.5 nowrap"><button onclick="toggleUserActive('${u.id}')" ${isAdmin ? 'disabled' : ''} class="nowrap px-2 py-0.5 rounded text-[10px] font-bold ${on ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${on ? '● Aktif' : '○ Nonaktif'}</button></td>
+      <td class="p-2.5">${isAdmin ? '<span class="text-[10px] text-slate-400 italic">Terproteksi</span>' : `<div class="act-row">
+        <button onclick="editUserDoc('${u.id}')" class="act btn-amber" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+        <button onclick="resetPasswordUser('${u.id}')" class="act btn-blue" title="Reset password" aria-label="Reset password"><i class="fa-solid fa-key"></i></button>
+        <button onclick="deleteUserDoc('${u.id}')" class="act btn-red" title="Hapus" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button></div>`}</td></tr>`;
   }), 4, 'Tidak ada pengguna.');
 }
 
@@ -697,7 +697,7 @@ window.restoreSystemData = function (e) {
       for (const [col, items] of Object.entries(obj.data)) if (Array.isArray(items)) items.forEach((it) => { const { id, ...rest } = it; jobs.push([col, id, rest]); });
       await runChunks(jobs, ([col, id, rest]) => (id ? setDoc(doc(db, col, id), rest) : addDoc(collection(db, col), rest)), 25);
       logActivity(`Memulihkan Database dari file JSON (${jobs.length} dokumen).`);
-      alert(`Restore selesai!\n✔ ${jobs.length} dokumen dipulihkan.`); location.reload();
+      await (window.alertAsync || alert)(`Restore selesai!\n✔ ${jobs.length} dokumen dipulihkan.`); location.reload();
     } catch (err) { alert('Gagal memulihkan database: ' + err.message); }
   };
   r.readAsText(file);
