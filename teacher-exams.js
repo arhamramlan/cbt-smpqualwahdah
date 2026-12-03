@@ -206,13 +206,13 @@ window.renderMonitoringData = async function () {
     $('monitoringTableBody').innerHTML = roster.map((u) => {
       const x = by[u.uid], st = x?.status || 'Belum Masuk';
       if (!x) c.pending++; else if (st === 'Mengerjakan') c.ongoing++; else if (st === 'Selesai') c.finished++; else c.locked++;
-      const b = (a, cl, t) => `<button onclick="controlStudentSession('${u.uid}','${a}')" ${x ? '' : 'disabled'} class="btn btn-sm ${cl}">${t}</button>`;
+      const b = (a, cl, ic, tip) => `<button onclick="controlStudentSession('${u.uid}','${a}')" ${x ? '' : 'disabled'} class="act ${cl}" title="${tip}" aria-label="${tip}"><i class="fa-solid ${ic}"></i></button>`;
       const allowed = (s.allowLate || []).includes(u.uid);
-      const allowBtn = x ? '' : `<button onclick="controlStudentSession('${u.uid}','allowLate')" ${allowed ? 'disabled' : ''} class="btn btn-sm btn-green">${allowed ? '✔ Diizinkan' : 'Izinkan Masuk'}</button>`;
-      return `<tr class="border-b text-xs"><td class="p-2.5 font-bold text-slate-800">${esc(u.name || u.username)}</td><td class="p-2.5">${esc(u.class || '-')}</td>
-        <td class="p-2.5"><span class="px-2 py-0.5 rounded font-bold ${{ Mengerjakan: 'bg-blue-100 text-blue-800', Selesai: 'bg-emerald-100 text-emerald-800', Terkunci: 'bg-rose-100 text-rose-800' }[st] || 'bg-slate-100 text-slate-700'}">${st}</span></td>
-        <td class="p-2.5 font-bold">${x?.answeredCount || 0} / ${total}</td><td class="p-2.5 font-bold text-rose-600">${x?.violations || 0}x</td>
-        <td class="p-2.5 text-center space-x-1"><button onclick="openMessageModal('${u.uid}')" class="btn btn-sm btn-gray">✉ Pesan</button>${allowBtn}${b('addTime', 'btn-amber', '+15 Mnt')}${b('forceSubmit', 'btn-blue', 'Paksa Kumpul')}${b('unlock', 'btn-green', 'Buka Kunci')}${b('reset', 'btn-red', 'Reset')}</td></tr>`;
+      const allowBtn = x ? '' : `<button onclick="controlStudentSession('${u.uid}','allowLate')" ${allowed ? 'disabled' : ''} class="act btn-green" title="${allowed ? 'Sudah diizinkan masuk' : 'Izinkan masuk walau terlambat'}" aria-label="Izinkan masuk"><i class="fa-solid ${allowed ? 'fa-check' : 'fa-user-check'}"></i></button>`;
+      return `<tr class="border-b text-xs"><td class="p-2.5 font-bold text-slate-800">${esc(u.name || u.username)}</td><td class="p-2.5 nowrap">${esc(u.class || '-')}</td>
+        <td class="p-2.5 nowrap"><span class="px-2 py-0.5 rounded font-bold ${{ Mengerjakan: 'bg-blue-100 text-blue-800', Selesai: 'bg-emerald-100 text-emerald-800', Terkunci: 'bg-rose-100 text-rose-800' }[st] || 'bg-slate-100 text-slate-700'}">${st}</span></td>
+        <td class="p-2.5 font-bold nowrap">${x?.answeredCount || 0} / ${total}</td><td class="p-2.5 font-bold text-rose-600 nowrap">${x?.violations || 0}x</td>
+        <td class="p-2.5"><div class="act-row"><button onclick="openMessageModal('${u.uid}')" class="act btn-gray" title="Kirim pesan" aria-label="Kirim pesan"><i class="fa-solid fa-envelope"></i></button>${allowBtn}${b('addTime', 'btn-amber', 'fa-clock', 'Tambah waktu 15 menit')}${b('forceSubmit', 'btn-blue', 'fa-flag-checkered', 'Paksa kumpulkan')}${b('unlock', 'btn-green', 'fa-lock-open', 'Buka kunci')}${b('reset', 'btn-red', 'fa-rotate-left', 'Reset sesi murid')}</div></td></tr>`;
     }).join('') || empty(6, 'Tidak ada murid terdaftar pada kelas peserta.');
     $('monCountPending').innerText = c.pending; $('monCountOngoing').innerText = c.ongoing; $('monCountFinished').innerText = c.finished; $('monCountLocked').innerText = c.locked;
     $('monitoringLastUpdated').innerText = `Diperbarui ${new Date().toLocaleTimeString('id-ID')}`;
