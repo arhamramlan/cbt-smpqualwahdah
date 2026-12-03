@@ -12,6 +12,17 @@ window.toggleSidebar = (force) => {
   const sb = $('sidebar'), open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
   sb.classList.toggle('open', open); $('sidebarBackdrop').classList.toggle('hidden', !open);
 };
+// panel kanan: layar lebar = di samping (bisa disembunyikan, diingat); layar kecil = laci dari kanan
+try { if (localStorage.getItem('cbt_rp_hidden') === '1') document.body?.classList.add('rp-hidden'); } catch (e) { /* abaikan */ }
+window.togglePanel = (force) => {
+  if (innerWidth >= 1536) {
+    const hide = typeof force === 'boolean' ? !force : !document.body.classList.contains('rp-hidden');
+    document.body.classList.toggle('rp-hidden', hide); try { localStorage.setItem('cbt_rp_hidden', hide ? '1' : '0'); } catch (e) { /* abaikan */ } return;
+  }
+  const rp = $('rightPanel'), open = typeof force === 'boolean' ? force : !rp.classList.contains('open');
+  rp.classList.toggle('open', open); $('panelBackdrop').classList.toggle('hidden', !open);
+};
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { window.toggleSidebar(false); if (innerWidth < 1536) window.togglePanel(false); } });
 document.addEventListener('click', (e) => { if (innerWidth < 1024 && e.target.closest?.('#sidebar button')) window.toggleSidebar(false); });   // tutup laci setelah memilih menu
 
 window.applyShell = function (s) {
@@ -22,7 +33,7 @@ window.applyShell = function (s) {
   const name = s.name || s.username || 'Pengguna', words = name.trim().split(/\s+/), first = words[0];
   $('topHello').innerText = `Halo, ${first} 👋`;
   $('topSub').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  setAvatar($('rpAvatar'), s); setAvatar($('sideAvatar'), s);
+  setAvatar($('rpAvatar'), s); setAvatar($('sideAvatar'), s); setAvatar($('topAvatar'), s);
   $('rpName').innerText = name; $('rpRole').innerText = ROLE[s.role] || s.role;
   $('rpMeta').innerText = s.role === 'siswa' ? `Kelas ${s.class || '-'}${s.nisn ? ' • NISN ' + s.nisn : ''}` : `@${s.username || ''}`;
   $('sideUserName').innerText = name; $('sideUserRole').innerText = ROLE[s.role] || s.role;
