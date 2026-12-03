@@ -49,7 +49,7 @@ textarea[dir="rtl"], input[dir="rtl"], .font-arabic { font-family: 'Amiri', 'Tra
 }
 
 /* ===== v2: ukuran huruf, teks Arab, mobile ===== */
-:root { --fs: 1; --ar-fs: 1.25; --css-v: 9; }
+:root { --fs: 1; --ar-fs: 1.25; --css-v: 10; }
 /* Ukuran huruf: seluruh aplikasi memakai satuan rem (Tailwind), jadi cukup skala ukuran dasar halaman */
 html { font-size: calc(16px * var(--fs, 1)); }
 .exam-text { font-size: .875rem; }
@@ -189,3 +189,50 @@ html.dark #viewExam { background: #0f172a; }
 /* avatar kecil (daftar pengguna) & foto profil */
 .avatar-sm { width: 1.6rem; height: 1.6rem; border-radius: 9999px; overflow: hidden; background: #fde047; color: #0f172a; font-size: .6rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ===== v10: perbaikan UI/UX ===== */
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+button { touch-action: manipulation; }
+.btn:active, .icon-btn:active, .act:active { transform: scale(.97); }
+:focus-visible { outline: 2px solid var(--navy-2); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* bilah atas: solid (konten tidak tembus pandang) */
+#topbar { background: #fff; box-shadow: 0 1px 0 #e2e8f0, 0 4px 12px rgb(15 23 42 / .04); backdrop-filter: none; }
+html.dark #topbar { background: #0f172a; box-shadow: 0 1px 0 #334155; }
+.icon-btn.hide-sm { display: none; }
+@media (min-width: 768px) { .icon-btn.hide-sm { display: inline-flex; } #topAvatar { display: none; } }
+#topAvatar { width: 2.25rem; height: 2.25rem; border-radius: 9999px; overflow: hidden; background: #fde047; color: #0f172a; font-size: .7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* panel kanan: opsional. Layar >= 1536px tampil di samping (bisa disembunyikan); layar lebih kecil berupa laci dari kanan */
+#rightPanel { display: none; }
+@media (min-width: 1536px) { body:not(.rp-hidden) #rightPanel { display: block; width: 20rem; flex-shrink: 0; } }
+@media (max-width: 1535.98px) { #rightPanel.open { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: min(21rem, 92vw); z-index: 35; background: var(--surface); padding: 1rem; overflow-y: auto; box-shadow: -10px 0 40px rgb(15 23 42 / .25); } }
+html.dark #rightPanel.open { background: #0f172a; }
+
+/* tombol aksi tabel berupa ikon (ringkas, sejajar, tidak turun baris) */
+.act { width: 2rem; height: 2rem; border-radius: .6rem; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; color: #fff; flex-shrink: 0; transition: filter .15s, opacity .15s; }
+.act:hover:not(:disabled) { filter: brightness(1.1); }
+.act:disabled { opacity: .3; cursor: not-allowed; }
+.act.btn-gray { color: #334155; }
+.act-row { display: flex; gap: .3rem; justify-content: center; flex-wrap: nowrap; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 640px) { .inp.w-auto, select.w-auto { width: 100% !important; } }
+
+/* pemberitahuan (toast) & dialog */
+#toastHost { position: fixed; z-index: 100; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; gap: .6rem; align-items: flex-start; padding: .7rem .9rem; border-radius: .85rem; background: #fff; color: #1e293b; font-size: .8rem; font-weight: 600; box-shadow: 0 10px 30px rgb(15 23 42 / .18); border-left: 4px solid #64748b; cursor: pointer; animation: toastIn .2s ease-out; }
+.toast.out { opacity: 0; transform: translateY(6px); transition: .2s; }
+.toast-ok { border-left-color: #16a34a; } .toast-ok i { color: #16a34a; }
+.toast-warn { border-left-color: #f59e0b; } .toast-warn i { color: #d97706; }
+.toast-err { border-left-color: #e11d48; } .toast-err i { color: #e11d48; }
+.toast-info i { color: #312e81; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { #toastHost { right: .75rem; left: .75rem; width: auto; bottom: 5rem; } }
+.dlg-wrap { position: fixed; inset: 0; z-index: 110; background: rgb(15 23 42 / .55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.dlg { background: #fff; color: #1e293b; width: min(26rem, 100%); max-height: 85vh; border-radius: 1.1rem; padding: 1.25rem; display: flex; flex-direction: column; gap: .9rem; box-shadow: 0 25px 60px rgb(0 0 0 / .3); }
+.dlg-head { width: 2.75rem; height: 2.75rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin: 0 auto; }
+.dlg-ok-icon, .dlg-ok { } .dlg-head.dlg-ok { background: #dcfce7; color: #16a34a; } .dlg-head.dlg-warn { background: #fef3c7; color: #d97706; } .dlg-head.dlg-err { background: #ffe4e6; color: #e11d48; } .dlg-head.dlg-info { background: #e0e7ff; color: #312e81; }
+.dlg-body { white-space: pre-wrap; font-size: .85rem; line-height: 1.5; overflow-y: auto; user-select: text; }
+html.dark .toast, html.dark .dlg { background: #1e293b; color: #e2e8f0; }
+@media (min-width: 768px) { #topAvatar { display: none; } }   /* avatar bilah atas hanya untuk HP (di laptop ada tombol profil) */
