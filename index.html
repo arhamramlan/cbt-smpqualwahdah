@@ -20,12 +20,13 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <script>try{var p=JSON.parse(localStorage.getItem('cbt_prefs')||'{}');if(p.dark)document.documentElement.classList.add('dark')}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen text-sm">
 
   <!-- KERANGKA APLIKASI: menu samping kiri · konten tengah · panel kanan -->
   <div id="appShell" class="min-h-screen flex">
+    <div id="panelBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-30" onclick="togglePanel(false)"></div>
     <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-20" onclick="toggleSidebar(false)"></div>
 
     <aside id="sidebar" class="print:hidden">
@@ -65,10 +66,10 @@
           <button onclick="studentGo('token', this)" class="side-btn"><i class="fa-solid fa-key"></i>Token Manual</button>
         </div>
       </nav>
-      <div class="xl:hidden flex items-center gap-2.5 bg-slate-50 rounded-2xl p-2.5">
+      <button onclick="openProfileModal()" class="flex items-center gap-2.5 bg-slate-50 hover:bg-slate-100 rounded-2xl p-2.5 w-full text-left" title="Ubah profil">
         <div id="sideAvatar" class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 font-extrabold flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-user"></i></div>
-        <div class="min-w-0 flex-1"><p id="sideUserName" class="font-bold text-xs truncate"></p><p id="sideUserRole" class="text-[10px] text-slate-400"></p></div>
-      </div>
+        <div class="min-w-0 flex-1"><p id="sideUserName" class="font-bold text-xs truncate"></p><p id="sideUserRole" class="text-[10px] text-slate-400"></p></div><i class="fa-solid fa-pen text-[10px] text-slate-400"></i>
+      </button>
       <div class="side-prefs md:hidden"><button onclick="CBTPrefs.bumpFont(-1)">A−</button><button onclick="CBTPrefs.bumpFont(1)">A+</button><button onclick="CBTPrefs.bumpArabic(-1)" class="font-arabic">ع−</button><button onclick="CBTPrefs.bumpArabic(1)" class="font-arabic">ع+</button></div>
       <div class="help-card">
         <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 flex items-center justify-center mx-auto"><i class="fa-solid fa-headset"></i></div>
@@ -96,14 +97,16 @@
           <button title="Mode gelap / terang" data-pref-dark onclick="CBTPrefs.toggleDark()" class="icon-btn"><i class="fa-solid fa-moon"></i></button>
           <div id="navUserArea" class="flex items-center gap-1.5 md:gap-2 hidden">
             <span id="navUserInfo" class="hidden lg:inline-block text-xs bg-amber-100 text-amber-900 px-3 py-1.5 rounded-full font-bold truncate max-w-[12rem]"></span>
-            <button id="btnCalendarHeader" title="Kalender ujian" onclick="openCalendar()" class="icon-btn"><i class="fa-solid fa-calendar-days"></i></button>
-            <button id="btnProfileHeader" title="Profil & password" onclick="openProfileModal()" class="icon-btn"><i class="fa-solid fa-user-pen"></i></button>
-            <button id="btnLogoutHeader" title="Keluar" class="icon-btn danger"><i class="fa-solid fa-right-from-bracket"></i></button>
+            <button id="btnPanel" title="Profil, kalender &amp; jadwal" onclick="togglePanel()" class="icon-btn"><i class="fa-solid fa-table-columns"></i></button>
+            <button id="btnCalendarHeader" title="Kalender ujian" onclick="openCalendar()" class="icon-btn hide-sm"><i class="fa-solid fa-calendar-days"></i></button>
+            <button id="topAvatar" title="Profil saya" onclick="openProfileModal()" aria-label="Profil saya"><i class="fa-solid fa-user"></i></button>
+            <button id="btnProfileHeader" title="Profil & password" onclick="openProfileModal()" class="icon-btn hide-sm"><i class="fa-solid fa-user-pen"></i></button>
+            <button id="btnLogoutHeader" title="Keluar" class="icon-btn danger hide-sm"><i class="fa-solid fa-right-from-bracket"></i></button>
           </div>
         </div>
       </header>
 
-      <div class="flex-1 flex flex-col xl:flex-row gap-5 p-3 md:p-6 w-full">
+      <div class="flex-1 flex flex-col 2xl:flex-row gap-5 p-3 md:p-6 w-full">
   <main class="flex-1 min-w-0 print:p-0">
 
     <!-- VIEW LOGIN -->
@@ -583,11 +586,14 @@
         <div class="card space-y-4">
           <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 border-b pb-3">
             <h3 class="font-bold text-slate-800"><i class="fa-solid fa-desktop text-blue-600 mr-2"></i>Monitoring Real-Time</h3>
-            <div class="flex items-center gap-2"><span id="monitoringLastUpdated" class="text-[10px] text-slate-400"></span><button onclick="allowAllLate()" class="btn btn-green" title="Izinkan semua murid yang belum masuk untuk masuk walau terlambat">Izinkan Semua yang Belum Masuk</button><select id="monitorExamSelect" onchange="renderMonitoringData()" class="inp w-auto font-semibold"></select></div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
+              <span id="monitoringLastUpdated" class="text-[10px] text-slate-400"></span>
+              <select id="monitorExamSelect" onchange="renderMonitoringData()" class="inp sm:w-72 font-semibold"></select>
+              <button onclick="allowAllLate()" class="btn btn-green" title="Izinkan semua murid yang belum masuk untuk masuk walau terlambat"><i class="fa-solid fa-user-check mr-1"></i>Izinkan Semua</button></div>
           </div>
           <div class="border border-amber-200 bg-amber-50 rounded-lg p-2.5 space-y-1.5">
             <label class="lbl"><i class="fa-solid fa-bullhorn mr-1 text-amber-600"></i>Pengumuman untuk semua peserta ujian ini (tampil real-time di layar murid)</label>
-            <div class="flex gap-2"><input type="text" id="announceText" maxlength="200" placeholder="Contoh: Waktu ujian ditambah 10 menit / Harap tenang" class="inp flex-1" onkeydown="if(event.key==='Enter')sendAnnouncement()">
+            <div class="flex flex-wrap gap-2"><input type="text" id="announceText" maxlength="200" placeholder="Contoh: Waktu ujian ditambah 10 menit / Harap tenang" class="inp flex-1 basis-full sm:basis-0 min-w-[10rem]" onkeydown="if(event.key==='Enter')sendAnnouncement()">
               <button onclick="sendAnnouncement()" class="btn btn-amber">Kirim</button><button onclick="openMessageModal()" class="btn btn-blue" title="Kirim pesan ke murid tertentu">✉ Pesan Pribadi</button><button onclick="clearAnnouncement()" class="btn btn-gray">Hapus</button></div>
             <p id="announceLast" class="text-[10px] text-slate-500"></p>
           </div>
@@ -674,7 +680,7 @@
     </section>
   </main>
 
-        <aside id="rightPanel" class="hidden xl:block xl:w-80 shrink-0 space-y-4 print:hidden">
+        <aside id="rightPanel" class="shrink-0 space-y-4 print:hidden">
           <div class="card text-center space-y-1">
             <div class="flex justify-between items-center text-xs"><b class="text-slate-700">Profil</b><button onclick="openProfileModal()" title="Ubah profil" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-pen"></i></button></div>
             <div id="rpAvatar" class="w-20 h-20 rounded-full mx-auto bg-gradient-to-br from-amber-300 to-amber-500 text-slate-900 text-2xl font-extrabold flex items-center justify-center shadow"></div>
@@ -901,7 +907,8 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
-  <script type="module" src="ui-prefs.js?v=9"></script>
+  <script type="module" src="ui-prefs.js?v=10"></script>
+  <script type="module" src="ui-feedback.js?v=10"></script>
   <script type="module" src="firebase-config.js"></script>
   <script type="module" src="app-core-firebase.js"></script>
   <script type="module" src="app-exam-firebase.js"></script>
