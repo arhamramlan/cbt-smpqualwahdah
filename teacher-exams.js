@@ -132,7 +132,7 @@ window.handleSaveSchedule = async function (e) {
       packageSnapshot: snapshotOf(pkg),
       classes: cls, startTime, startAt, duration: parseInt($('schedDuration').value) || 60, kkm: parseInt($('schedKKM').value) || 75,
       maxViolations: parseInt($('schedMaxViolations').value) || 3, lateTolerance: parseInt($('schedLateTolerance').value) || 0, minSubmitPct: pctOf($('schedMinSubmit').value), requireToken: $('schedRequireToken').checked,
-      randomizeQuestions: $('schedRandomizeSoal').checked, randomizeOptions: $('schedRandomizeOpsi').checked, showResult: $('schedShowResult').checked,
+      randomizeQuestions: $('schedRandomizeSoal').checked, groupByType: $('schedGroupByType').checked, randomizeOptions: $('schedRandomizeOpsi').checked, showResult: $('schedShowResult').checked,
       token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() };
     syncExamList({ id: (await addDoc(collection(db, 'schedules'), data)).id, ...data });
     logActivity(`Menerbitkan jadwal ujian: ${title} (token ${token})`);
@@ -143,7 +143,7 @@ window.openEditSchedule = function (id) {
   const s = schedOf(id); if (!s) return;
   $('esId').value = id; $('esHeading').innerText = `Ubah Jadwal: ${s.title}`;
   $('esStart').value = s.startAt ? toLocalInput(s.startAt) : s.startTime || ''; $('esDuration').value = s.duration; $('esTolerance').value = s.lateTolerance || 0;
-  $('esMaxViol').value = s.maxViolations || 3; $('esMinSubmit').value = s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT; $('esKkm').value = s.kkm; $('esShowResult').checked = !!s.showResult; $('esRequireToken').checked = s.requireToken !== false;
+  $('esMaxViol').value = s.maxViolations || 3; $('esMinSubmit').value = s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT; $('esKkm').value = s.kkm; $('esShowResult').checked = !!s.showResult; $('esRequireToken').checked = s.requireToken !== false; $('esGroupByType').checked = s.groupByType !== false;
   $('modalEditSched').classList.remove('hidden');
 };
 window.closeEditSchedule = () => $('modalEditSched').classList.add('hidden');
@@ -154,7 +154,7 @@ window.handleEditSchedule = async function (ev) {
   if (!(dur > 0)) return alert('Durasi harus lebih dari 0 menit.');
   const id = $('esId').value;
   const upd = { startTime: $('esStart').value, startAt, duration: dur, lateTolerance: Math.max(0, parseInt($('esTolerance').value) || 0),
-    maxViolations: Math.max(1, parseInt($('esMaxViol').value) || 3), minSubmitPct: pctOf($('esMinSubmit').value), kkm: parseInt($('esKkm').value) || 75, showResult: $('esShowResult').checked, requireToken: $('esRequireToken').checked };
+    maxViolations: Math.max(1, parseInt($('esMaxViol').value) || 3), minSubmitPct: pctOf($('esMinSubmit').value), kkm: parseInt($('esKkm').value) || 75, showResult: $('esShowResult').checked, requireToken: $('esRequireToken').checked, groupByType: $('esGroupByType').checked };
   await updateDoc(doc(db, 'schedules', id), upd); syncExamList({ ...schedOf(id), ...upd, id });
   logActivity(`Mengubah pengaturan jadwal: ${schedOf(id)?.title}`); window.closeEditSchedule();
 };
@@ -350,7 +350,7 @@ window.handleCreateFollowUp = async function (e) {
     const data = {
       title: $('fuTitle').value.trim(), subject: base.subject, packageId: base.packageId, packageSnapshot: snap, classes: cls, targetUids: uids, kind, parentId: base.id,
       startTime: $('fuStart').value, startAt, duration: parseInt($('fuDuration').value) || base.duration, kkm: base.kkm, maxViolations: base.maxViolations, lateTolerance: base.lateTolerance || 0, minSubmitPct: base.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT, requireToken: base.requireToken !== false,
-      randomizeQuestions: base.randomizeQuestions, randomizeOptions: base.randomizeOptions, showResult: base.showResult,
+      randomizeQuestions: base.randomizeQuestions, groupByType: base.groupByType !== false, randomizeOptions: base.randomizeOptions, showResult: base.showResult,
       token, active: true, createdBy: me.uid, createdByName: me.name || '', createdAt: Date.now() };
     syncExamList({ id: (await addDoc(collection(db, 'schedules'), data)).id, ...data });
     logActivity(`Menerbitkan ${kind} untuk ${uids.length} murid: ${$('fuTitle').value} (token ${token})`);
