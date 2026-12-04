@@ -24,11 +24,11 @@ export function renderPackageGrid() {
   const grid = $('packageGrid'); if (!grid) return;
   const list = myPackages(showArchived), nArch = myPackages(true).length - myPackages().length;
   const btn = $('btnShowArchived'); if (btn) btn.innerText = showArchived ? 'Sembunyikan arsip' : `Tampilkan arsip${nArch ? ` (${nArch})` : ''}`;
-  grid.innerHTML = list.length ? list.map((p) => `<div class="bg-slate-50 border p-4 rounded-xl space-y-2 hover:shadow transition ${p.id === activePackageId ? 'ring-2 ring-blue-700' : ''} ${p.archived ? 'opacity-70' : ''}">
+  grid.innerHTML = list.length ? list.map((p) => `<div class="bg-slate-50 border p-4 rounded-xl flex flex-col gap-2 hover:shadow transition ${p.id === activePackageId ? 'ring-2 ring-blue-700' : ''} ${p.archived ? 'opacity-70' : ''}">
     <div class="flex justify-between items-start gap-2"><h4 class="font-bold text-slate-800 text-xs uppercase">${esc(p.title)}</h4>
       <span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.archived ? 'bg-slate-200 text-slate-600' : p.status === 'Siap' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${p.archived ? 'Diarsipkan' : esc(p.status)}</span></div>
     <p class="text-[10px] text-slate-500">Mapel: ${esc((p.subject || '').toUpperCase())} | Target: ${esc(p.targetClass)} | Soal: ${p.questions?.length || 0}${p.passages?.length ? ` | Bacaan: ${p.passages.length}` : ''}</p>
-    <div class="flex gap-1.5 pt-2"><button onclick="openPackageDetailFire('${p.id}')" class="btn btn-blue flex-1">Buka Soal</button>
+    <div class="flex gap-1.5 pt-2 mt-auto"><button onclick="openPackageDetailFire('${p.id}')" class="btn btn-blue flex-1">Buka Soal</button>
       <button onclick="archivePackage('${p.id}', ${!p.archived})" class="btn btn-gray" title="${p.archived ? 'Pulihkan ke daftar' : 'Sembunyikan dari daftar (tidak menghapus)'}">${p.archived ? '<i class="fa-solid fa-box-open"></i>' : '<i class="fa-solid fa-box-archive"></i>'}</button>
       <button onclick="deletePackageFire('${p.id}')" class="btn btn-red" title="Hapus permanen"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')
     : `<p class="text-xs text-slate-400 col-span-3 p-4 bg-slate-50 rounded-xl">${showArchived ? 'Tidak ada paket.' : 'Belum ada paket soal. Klik "Buat Paket Baru"' + (nArch ? ' atau "Tampilkan arsip".' : '.')}</p>`;
