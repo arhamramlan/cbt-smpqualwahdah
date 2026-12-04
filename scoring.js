@@ -49,10 +49,13 @@ export function computeResult(questions, answers = {}, manual = {}) {
 export const resultFields = (r) => ({ scoreAuto: r.auto, scoreManualPts: r.man, maxScore: r.max, pct: r.pct, needsGrading: r.pending > 0 });
 export const sessResult = (sched, s) => computeResult(sched.packageSnapshot?.questions || [], s.answers, s.scoreManual);
 
-// urutan soal. Soal sebuah bacaan (passageId sama) selalu menjadi satu blok berurutan — juga tanpa pengacakan,
-// agar teks bacaan tidak muncul berulang di tengah soal lain. Blok bertanda `fixed` tetap di posisinya
-// saat diacak; blok lain diacak mengisi posisi sisanya.
-export function buildOrder(qs, randomize, rnd = Math.random) {
+// urutan soal.
+//  • Soal sebuah bacaan (passageId sama) selalu satu blok berurutan — juga tanpa pengacakan.
+//  • Saat diacak, soal SEJENIS tetap bersama (PG dengan PG, uraian dengan uraian): urutan jenis mengikuti kemunculan pertama
+//    di paket, lalu blok di dalam tiap jenis diacak. Blok bacaan dihitung menurut jenis soal pertamanya.
+//    groupByType=false mengembalikan pengacakan campur seperti sebelumnya.
+//  • Blok bertanda `fixed` tetap di posisinya; blok lain mengalir mengisi posisi sisanya.
+export function buildOrder(qs, randomize, rnd = Math.random, groupByType = true) {
   const blocks = [], byPassage = new Map();
   qs.forEach((q, i) => {
     const p = q.passageId;
@@ -60,10 +63,15 @@ export function buildOrder(qs, randomize, rnd = Math.random) {
     else blocks.push([i]);
   });
   if (!randomize) return blocks.flat();
-  const fixed = blocks.map((b) => b.some((i) => qs[i].fixed));
-  const free = shuffle(blocks.filter((_, k) => !fixed[k]), rnd);
+  const fixed = blocks.map((b) => b.some((i) => qs[i].fixed)), free = blocks.filter((_, k) => !fixed[k]);
+  let sequence;
+  if (groupByType) {
+    const groups = new Map();                                         // jenis → blok bebas (Map menjaga urutan kemunculan pertama)
+    free.forEach((b) => { const t = qs[b[0]].type; if (!groups.has(t)) groups.set(t, []); groups.get(t).push(b); });
+    sequence = [...groups.values()].flatMap((g) => shuffle(g, rnd));
+  } else sequence = shuffle(free, rnd);
   let f = 0;
-  return blocks.flatMap((b, k) => (fixed[k] ? b : free[f++]));
+  return blocks.flatMap((b, k) => (fixed[k] ? b : sequence[f++]));
 }
 // urutan opsi per soal: PG/PGK diacak bila diminta; JODOH (kolom kanan) selalu diacak
 export function buildOptOrder(qs, randomizeOptions, rnd = Math.random) {
