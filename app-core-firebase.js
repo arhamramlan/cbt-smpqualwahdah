@@ -128,7 +128,7 @@ window.handleLogin = async function (e) {
       if (d && d.data().password && d.data().password === p) {
         if (d.data().active === false) return alert('Login Gagal: Akun Anda sedang dinonaktifkan oleh Admin!');
         setSession({ uid: d.id, ...d.data() });
-        logActivity(`User ${u} (${session.role}) berhasil login.`);
+        logActivity(`User ${u} (${session.role === 'siswa' ? 'murid' : session.role}) berhasil login.`);
         return renderUserInterface();
       }
     } catch (err) { console.warn('Login Firestore:', err.message); }
@@ -447,8 +447,8 @@ function renderClassTable() {
   tb.innerHTML = tmpl(classes.map((c) => `<tr class="border-b text-xs">
     <td class="p-2.5 font-bold text-blue-900">${esc(c.code)}</td><td class="p-2.5">Tingkat ${esc(c.level)}</td><td class="p-2.5">${esc(c.homeroom || '-')}</td>
     <td class="p-2.5 font-bold text-slate-700">${count[c.code] || 0} Murid</td>
-    <td class="p-2.5 text-center space-x-1"><button onclick="editClass('${esc(c.code)}')" class="btn btn-sm btn-amber">Edit</button>
-      <button onclick="deleteClass('${esc(c.code)}')" class="btn btn-sm btn-red">Hapus</button></td></tr>`), 5, 'Belum ada kelas.');
+    <td class="p-2.5"><div class="act-row"><button onclick="editClass('${esc(c.code)}')" class="act btn-amber" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+      <button onclick="deleteClass('${esc(c.code)}')" class="act btn-red" title="Hapus" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button></div></td></tr>`), 5, 'Belum ada kelas.');
 }
 window.editClass = (code) => {
   const c = classes.find((x) => x.code === code); if (!c) return;
@@ -476,8 +476,8 @@ window.deleteClass = async function (code) {
 function renderSubjectTable() {
   const tb = $('subjectTableBody'); if (!tb) return;
   tb.innerHTML = tmpl(subjects.map((s) => `<tr class="border-b text-xs"><td class="p-2.5 font-bold">${esc(s.code)}</td><td class="p-2.5">${esc(s.name)}</td>
-    <td class="p-2.5 text-center space-x-1"><button onclick="editSubject('${esc(s.code)}')" class="btn btn-sm btn-amber">Edit</button>
-      <button onclick="deleteSubject('${esc(s.code)}')" class="btn btn-sm btn-red">Hapus</button></td></tr>`), 3, 'Belum ada mapel.');
+    <td class="p-2.5"><div class="act-row"><button onclick="editSubject('${esc(s.code)}')" class="act btn-amber" title="Edit" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+      <button onclick="deleteSubject('${esc(s.code)}')" class="act btn-red" title="Hapus" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button></div></td></tr>`), 3, 'Belum ada mapel.');
 }
 window.editSubject = (code) => {
   const s = subjects.find((x) => x.code === code); if (!s) return;
@@ -540,7 +540,7 @@ window.renderTeacherAssignmentUI = function () {
   users.filter((u) => u.role === 'guru').forEach((g) => (g.teacherAssignments || []).forEach((a, i) => rows.push(`<tr class="border-b text-xs">
     <td class="p-2.5 font-bold text-slate-800">${esc(g.name || g.username)}</td><td class="p-2.5 font-semibold text-blue-900">${esc(a.subject)}</td>
     <td class="p-2.5">${esc((a.classes || []).join(', ') || '-')}</td>
-    <td class="p-2.5 text-center"><button onclick="removeTeacherAssignment('${g.id}',${i})" class="btn btn-sm btn-red">Hapus</button></td></tr>`)));
+    <td class="p-2.5"><div class="act-row"><button onclick="removeTeacherAssignment('${g.id}',${i})" class="act btn-red" title="Hapus penugasan" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button></div></td></tr>`)));
   tb.innerHTML = tmpl(rows, 4, 'Belum ada penugasan guru.');
 };
 
@@ -639,7 +639,7 @@ window.loadLogs = async function () {
     const snap = await getDocs(collection(db, 'logs'));
     const logs = snap.docs.map((d) => d.data()).sort((a, b) => b.timestamp - a.timestamp).slice(0, 200);
     tb.innerHTML = tmpl(logs.map((l) => `<tr class="border-b text-xs"><td class="p-2 font-mono text-[10px] text-slate-500">${esc(l.formattedTime || fmtDateTime(l.timestamp))}</td>
-      <td class="p-2 font-bold">${esc(l.user)}</td><td class="p-2">${esc(l.event)}</td></tr>`), 3, 'Belum ada log aktivitas.');
+      <td class="p-2 font-bold">${esc(l.user)}</td><td class="p-2">${esc(String(l.event || '').replace(/\bsiswa\b/gi, (m) => (m[0] === 'S' ? 'Murid' : 'murid')))}</td></tr>`), 3, 'Belum ada log aktivitas.');
   } catch (err) { tb.innerHTML = `<tr><td colspan="3" class="p-4 text-rose-600">Gagal memuat log: ${esc(err.message)}</td></tr>`; }
 };
 window.clearOldLogs = async function () {
