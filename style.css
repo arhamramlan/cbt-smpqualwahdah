@@ -49,7 +49,7 @@ textarea[dir="rtl"], input[dir="rtl"], .font-arabic { font-family: 'Amiri', 'Tra
 }
 
 /* ===== v2: ukuran huruf, teks Arab, mobile ===== */
-:root { --fs: 1; --ar-fs: 1.25; --css-v: 10; }
+:root { --fs: 1; --ar-fs: 1.25; --css-v: 11; }
 /* Ukuran huruf: seluruh aplikasi memakai satuan rem (Tailwind), jadi cukup skala ukuran dasar halaman */
 html { font-size: calc(16px * var(--fs, 1)); }
 .exam-text { font-size: .875rem; }
@@ -236,3 +236,13 @@ html.dark #rightPanel.open { background: #0f172a; }
 .dlg-body { white-space: pre-wrap; font-size: .85rem; line-height: 1.5; overflow-y: auto; user-select: text; }
 html.dark .toast, html.dark .dlg { background: #1e293b; color: #e2e8f0; }
 @media (min-width: 768px) { #topAvatar { display: none; } }   /* avatar bilah atas hanya untuk HP (di laptop ada tombol profil) */
+
+/* ===== v11: poles dari tinjauan 20 tangkapan layar ===== */
+@media (max-height: 860px) {
+  #sidebar { gap: .75rem; padding: 1rem .85rem; }
+  #sidebar .admin-tab-btn, #sidebar .teacher-tab-btn, #sidebar .side-btn { padding: .55rem .85rem; }
+  .help-card { padding: .75rem; } .help-card .help-icon { display: none; } .help-card p.text-\[11px\] { display: none; }
+  .help-card button { margin-top: .5rem !important; padding: .45rem 0 !important; }
+}
+.act-row .act { flex-shrink: 0; }
+td .act-row { min-width: max-content; }
