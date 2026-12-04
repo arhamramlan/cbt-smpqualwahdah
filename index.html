@@ -559,6 +559,7 @@
               <div class="md:col-span-3"><label class="lbl">Token Ujian</label><div class="flex gap-2"><input type="text" id="schedToken" required maxlength="8" class="inp font-mono uppercase font-bold"><button type="button" onclick="generateRandomToken()" class="btn btn-gray">Auto</button></div></div>
               <div class="md:col-span-6 flex flex-wrap gap-x-5 gap-y-1.5 font-semibold text-slate-700">
                 <label><input type="checkbox" id="schedRandomizeSoal" checked class="mr-1.5">Acak Soal</label>
+                <label title="Saat soal diacak, soal sejenis (PG, uraian, isian, dst.) tetap berkelompok dan tidak bercampur"><input type="checkbox" id="schedGroupByType" checked class="mr-1.5">Kelompokkan per Jenis Soal</label>
                 <label><input type="checkbox" id="schedRandomizeOpsi" checked class="mr-1.5">Acak Opsi</label>
                 <label><input type="checkbox" id="schedShowResult" class="mr-1.5">Tampil Nilai ke Murid</label>
                 <label title="Dimatikan: murid cukup memilih ujian dari daftar, tanpa mengetik token"><input type="checkbox" id="schedRequireToken" checked class="mr-1.5">Wajib Token</label>
@@ -800,6 +801,7 @@
         <div><label class="lbl">KKM</label><input type="number" id="esKkm" class="inp"></div></div>
       <div><label class="lbl">Waktu minimal sebelum boleh mengumpulkan (% dari durasi, 0 = bebas)</label><input type="number" id="esMinSubmit" min="0" max="100" class="inp"></div>
       <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esShowResult">Tampilkan nilai ke murid</label>
+      <label class="flex items-center gap-2 font-semibold" title="Berlaku untuk murid yang mulai setelah perubahan"><input type="checkbox" id="esGroupByType">Kelompokkan soal per jenis saat diacak</label>
       <label class="flex items-center gap-2 font-semibold"><input type="checkbox" id="esRequireToken">Wajib token (dimatikan: murid cukup memilih dari daftar)</label>
       <p class="text-[10px] text-slate-500">Perubahan berlaku untuk murid yang belum masuk. Murid yang sedang mengerjakan tetap memakai durasi saat mereka mulai.</p>
       <div class="flex justify-end gap-2"><button type="button" onclick="closeEditSchedule()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
