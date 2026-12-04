@@ -127,7 +127,7 @@ async function beginExam(s) {
   let sess = got.data();
   if (!sess) {
     sess = { schedId: s.id, uid: u.uid, username: u.username, name: u.name, class: u.class || '', nisn: u.nisn || '', status: 'Mengerjakan', answers: {}, doubt: {}, answeredCount: 0,
-      violations: 0, startedAt: now, extraMs: 0, order: buildOrder(qs, s.randomizeQuestions), optOrder: buildOptOrder(qs, s.randomizeOptions), needsGrading: false };
+      violations: 0, startedAt: now, extraMs: 0, order: buildOrder(qs, s.randomizeQuestions, Math.random, s.groupByType !== false), optOrder: buildOptOrder(qs, s.randomizeOptions), needsGrading: false };
     await setDoc(ref, sess);
     logActivity(`Memulai ujian: ${s.title}`);
   }
