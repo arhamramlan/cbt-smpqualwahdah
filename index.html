@@ -20,7 +20,7 @@
   
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <script>try{var p=JSON.parse(localStorage.getItem('cbt_prefs')||'{}');if(p.dark)document.documentElement.classList.add('dark')}catch(e){}</script>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen text-sm">
 
@@ -72,7 +72,7 @@
       </button>
       <div class="side-prefs md:hidden"><button onclick="CBTPrefs.bumpFont(-1)">A−</button><button onclick="CBTPrefs.bumpFont(1)">A+</button><button onclick="CBTPrefs.bumpArabic(-1)" class="font-arabic">ع−</button><button onclick="CBTPrefs.bumpArabic(1)" class="font-arabic">ع+</button></div>
       <div class="help-card">
-        <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 flex items-center justify-center mx-auto"><i class="fa-solid fa-headset"></i></div>
+        <div class="help-icon w-9 h-9 rounded-full bg-amber-300 text-slate-900 flex items-center justify-center mx-auto"><i class="fa-solid fa-headset"></i></div>
         <p class="font-bold text-sm mt-2">Butuh bantuan?</p><p class="text-[11px] text-slate-300">Ada kendala? Kirim pesan langsung ke admin sekolah.</p>
         <button id="btnHelpOpen" onclick="openHelp()" class="mt-3 w-full bg-amber-300 text-slate-900 font-bold text-xs rounded-lg py-2"><i class="fa-solid fa-paper-plane mr-1"></i>Kirim Pesan ke Admin</button>
         <button onclick="handleLogout()" class="mt-2 w-full bg-white text-slate-900 font-bold text-xs rounded-lg py-2"><i class="fa-solid fa-right-from-bracket mr-1"></i>Keluar</button>
@@ -542,37 +542,31 @@
 
       <!-- JADWAL -->
       <div id="tabSchedule" class="teacher-tab-content hidden space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 gap-5">
           <div class="card space-y-3">
             <h3 class="font-bold text-slate-800 border-b pb-2"><i class="fa-solid fa-calendar-plus text-blue-600 mr-2"></i>Terbitkan Jadwal Ujian</h3>
-            <form onsubmit="handleSaveSchedule(event)" class="space-y-3 text-xs">
-              <div><label class="lbl">Judul Ujian</label><input type="text" id="schedTitle" placeholder="Misal: PAS PAI Kelas VII" required class="inp"></div>
-              <div class="grid grid-cols-2 gap-2">
-                <div><label class="lbl">Mapel</label><select id="schedSubject" onchange="filterSchedBankOptions()" class="inp"></select></div>
-                <div><label class="lbl">Paket Soal (Siap)</label><select id="schedBank" class="inp"></select></div>
-              </div>
-              <div><label class="lbl">Kelas Peserta</label><div id="schedClassesCheckbox" class="flex flex-wrap gap-2 border p-2 rounded-lg max-h-28 overflow-y-auto"></div></div>
-              <div class="grid grid-cols-2 gap-2">
-                <div><label class="lbl">Mulai</label><input type="datetime-local" id="schedStartTime" required class="inp"></div>
-                <div><label class="lbl">Durasi (menit)</label><input type="number" id="schedDuration" value="60" min="1" required class="inp"></div>
-              </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div><label class="lbl">KKM</label><input type="number" id="schedKKM" value="75" class="inp"></div>
-                <div><label class="lbl">Maks Pelanggaran</label><input type="number" id="schedMaxViolations" value="3" min="1" class="inp"></div>
-                <div><label class="lbl">Toleransi Telat (mnt, 0 = bebas)</label><input type="number" id="schedLateTolerance" value="15" min="0" class="inp"></div>
-              </div>
-              <div><label class="lbl">Waktu minimal sebelum boleh mengumpulkan (% dari durasi)</label><input type="number" id="schedMinSubmit" value="50" min="0" max="100" class="inp"><p class="text-[10px] text-slate-400 mt-0.5">50 = setengah durasi · 0 = boleh kumpul kapan saja</p></div>
-              <div><label class="lbl">Token Ujian</label><div class="flex gap-2"><input type="text" id="schedToken" required maxlength="8" class="inp font-mono uppercase font-bold"><button type="button" onclick="generateRandomToken()" class="btn btn-gray">Auto</button></div></div>
-              <div class="flex flex-wrap gap-x-4 gap-y-1 font-semibold text-slate-700">
+            <form onsubmit="handleSaveSchedule(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs items-start">
+              <div class="md:col-span-6"><label class="lbl">Judul Ujian</label><input type="text" id="schedTitle" placeholder="Misal: PAS PAI Kelas VII" required class="inp"></div>
+              <div class="md:col-span-3"><label class="lbl">Mapel</label><select id="schedSubject" onchange="filterSchedBankOptions()" class="inp"></select></div>
+              <div class="md:col-span-3"><label class="lbl">Paket Soal (Siap)</label><select id="schedBank" class="inp"></select></div>
+              <div class="md:col-span-6"><label class="lbl">Kelas Peserta</label><div id="schedClassesCheckbox" class="flex flex-wrap gap-x-4 gap-y-1.5 border p-2.5 rounded-lg max-h-28 overflow-y-auto"></div></div>
+              <div class="md:col-span-3"><label class="lbl">Mulai</label><input type="datetime-local" id="schedStartTime" required class="inp"></div>
+              <div class="md:col-span-3"><label class="lbl">Durasi (menit)</label><input type="number" id="schedDuration" value="60" min="1" required class="inp"></div>
+              <div class="md:col-span-2"><label class="lbl">KKM</label><input type="number" id="schedKKM" value="75" class="inp"></div>
+              <div class="md:col-span-2"><label class="lbl">Maks Pelanggaran</label><input type="number" id="schedMaxViolations" value="3" min="1" class="inp"></div>
+              <div class="md:col-span-2"><label class="lbl">Toleransi Telat (mnt)</label><input type="number" id="schedLateTolerance" value="15" min="0" class="inp"><p class="text-[10px] text-slate-400 mt-0.5">0 = bebas masuk kapan saja</p></div>
+              <div class="md:col-span-3"><label class="lbl">Waktu minimal sebelum boleh mengumpulkan (% durasi)</label><input type="number" id="schedMinSubmit" value="50" min="0" max="100" class="inp"><p class="text-[10px] text-slate-400 mt-0.5">50 = setengah durasi · 0 = boleh kumpul kapan saja</p></div>
+              <div class="md:col-span-3"><label class="lbl">Token Ujian</label><div class="flex gap-2"><input type="text" id="schedToken" required maxlength="8" class="inp font-mono uppercase font-bold"><button type="button" onclick="generateRandomToken()" class="btn btn-gray">Auto</button></div></div>
+              <div class="md:col-span-6 flex flex-wrap gap-x-5 gap-y-1.5 font-semibold text-slate-700">
                 <label><input type="checkbox" id="schedRandomizeSoal" checked class="mr-1.5">Acak Soal</label>
                 <label><input type="checkbox" id="schedRandomizeOpsi" checked class="mr-1.5">Acak Opsi</label>
                 <label><input type="checkbox" id="schedShowResult" class="mr-1.5">Tampil Nilai ke Murid</label>
                 <label title="Dimatikan: murid cukup memilih ujian dari daftar, tanpa mengetik token"><input type="checkbox" id="schedRequireToken" checked class="mr-1.5">Wajib Token</label>
               </div>
-              <button type="submit" class="btn btn-blue w-full py-2"><i class="fa-solid fa-paper-plane mr-1"></i>Terbitkan Jadwal</button>
+              <div class="md:col-span-6"><button type="submit" class="btn btn-blue w-full md:w-auto md:px-8 py-2.5"><i class="fa-solid fa-paper-plane mr-1"></i>Terbitkan Jadwal</button></div>
             </form>
           </div>
-          <div class="lg:col-span-2 card space-y-3">
+          <div class="card space-y-3">
             <h3 class="font-bold text-slate-800 border-b pb-2"><i class="fa-solid fa-calendar-days text-blue-600 mr-2"></i>Daftar Jadwal Ujian</h3>
             <div class="overflow-x-auto"><table class="w-full text-xs text-left text-slate-600">
               <thead class="bg-slate-100 font-bold uppercase"><tr><th class="p-2.5">Ujian & Token</th><th class="p-2.5">Waktu</th><th class="p-2.5">Kelas & KKM</th><th class="p-2.5 text-center">Aksi</th></tr></thead>
@@ -621,8 +615,8 @@
       <!-- LAPORAN -->
       <div id="tabReports" class="teacher-tab-content hidden space-y-5">
         <div class="card space-y-4">
-          <div class="flex flex-col md:flex-row justify-between md:items-center gap-3 border-b pb-3">
-            <h3 class="font-bold text-slate-800"><i class="fa-solid fa-file-invoice text-blue-600 mr-2"></i>Laporan Nilai & Analisis Butir Soal</h3>
+          <div class="flex flex-col 2xl:flex-row justify-between 2xl:items-center gap-3 border-b pb-3">
+            <h3 class="font-bold text-slate-800 shrink-0"><i class="fa-solid fa-file-invoice text-blue-600 mr-2"></i>Laporan Nilai & Analisis Butir Soal</h3>
             <div class="flex flex-wrap gap-2"><select id="reportExamSelect" onchange="renderReportModule()" class="inp w-auto font-bold"></select>
               <select id="reportClassFilter" onchange="redrawReport()" class="inp w-auto"><option value="">Semua Kelas</option></select>
               <button onclick="exportResultsToExcel()" class="btn btn-green"><i class="fa-solid fa-file-excel mr-1"></i>Ekspor Excel</button>
@@ -789,7 +783,7 @@
         <button onclick="calToday()" class="btn btn-blue btn-sm">Hari ini</button><button onclick="closeCalendar()" class="btn btn-gray btn-sm">✕</button></div></div>
     <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500 uppercase"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
     <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
-    <div class="flex flex-wrap gap-3 text-[10px] text-slate-500"><span><i class="inline-block w-2.5 h-2.5 rounded bg-blue-200 mr-1"></i>Akan datang</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-emerald-200 mr-1"></i>Berlangsung</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-slate-300 mr-1"></i>Selesai</span></div>
+    <div class="flex flex-wrap gap-3 text-[10px] text-slate-500"><span><i class="inline-block w-2.5 h-2.5 rounded mr-1" style="background:#fde68a"></i>Akan datang</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-emerald-200 mr-1"></i>Berlangsung</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-slate-300 mr-1"></i>Selesai</span></div>
     <h4 id="calDetailTitle" class="font-bold text-xs text-slate-700 pt-2 border-t"></h4>
     <div id="calDetail" class="space-y-2 max-h-56 overflow-y-auto"></div>
   </div></div>
@@ -907,8 +901,8 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="closeProfileModal()" class="btn btn-gray">Batal</button><button type="submit" class="btn btn-blue">Simpan</button></div>
     </form></div></div>
 
-  <script type="module" src="ui-prefs.js?v=10"></script>
-  <script type="module" src="ui-feedback.js?v=10"></script>
+  <script type="module" src="ui-prefs.js?v=11"></script>
+  <script type="module" src="ui-feedback.js?v=11"></script>
   <script type="module" src="firebase-config.js"></script>
   <script type="module" src="app-core-firebase.js"></script>
   <script type="module" src="app-exam-firebase.js"></script>
