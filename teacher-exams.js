@@ -107,11 +107,12 @@ function renderScheduleTable() {
       <span class="text-[10px] text-slate-500">Token: <code class="font-bold text-blue-900 bg-blue-50 px-1 rounded">${esc(s.token)}</code> • ${s.packageSnapshot?.questions?.length || 0} soal</span></td>
     <td class="p-2.5">${esc(fmtStart(s))} (${s.duration} Mnt)<br><span class="text-[10px] text-slate-400">Min. kumpul ${Math.round(minSubmitMs(s.duration, s.minSubmitPct ?? DEFAULT_MIN_SUBMIT_PCT) / 60000)} mnt${s.requireToken === false ? ' • tanpa token' : ''}</span></td>
     <td class="p-2.5">${esc((s.classes || []).join(', '))} | KKM: ${s.kkm}</td>
-    <td class="p-2.5 text-center space-x-1"><button onclick="toggleScheduleActive('${s.id}')" class="btn btn-sm btn-gray">${s.active === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
-      <button onclick="openEditSchedule('${s.id}')" class="btn btn-sm btn-gray">Ubah</button>
-      <button onclick="openFollowUpModal('susulan','${s.id}')" class="btn btn-sm btn-blue">Susulan</button>
-      <button onclick="triggerReScoring('${s.id}')" class="btn btn-sm btn-amber">Penilaian Ulang</button>
-      <button onclick="deleteScheduleFire('${s.id}')" class="btn btn-sm btn-red">Hapus</button></td></tr>`; }).join('') : empty(4, 'Belum ada jadwal ujian yang diterbitkan.');
+    <td class="p-2.5"><div class="act-row">
+      <button onclick="toggleScheduleActive('${s.id}')" class="act btn-gray" title="${s.active === false ? 'Aktifkan jadwal' : 'Nonaktifkan jadwal'}" aria-label="Aktif/nonaktif"><i class="fa-solid ${s.active === false ? 'fa-toggle-off' : 'fa-toggle-on'}"></i></button>
+      <button onclick="openEditSchedule('${s.id}')" class="act btn-amber" title="Ubah pengaturan jadwal" aria-label="Ubah"><i class="fa-solid fa-pen"></i></button>
+      <button onclick="openFollowUpModal('susulan','${s.id}')" class="act btn-blue" title="Jadwal susulan untuk murid tertentu" aria-label="Susulan"><i class="fa-solid fa-user-clock"></i></button>
+      <button onclick="triggerReScoring('${s.id}')" class="act btn-green" title="Penilaian ulang (muat soal & kunci terbaru)" aria-label="Penilaian ulang"><i class="fa-solid fa-calculator"></i></button>
+      <button onclick="deleteScheduleFire('${s.id}')" class="act btn-red" title="Hapus jadwal" aria-label="Hapus"><i class="fa-solid fa-trash"></i></button></div></td></tr>`; }).join('') : empty(4, 'Belum ada jadwal ujian yang diterbitkan.');
 }
 
 window.handleSaveSchedule = async function (e) {
